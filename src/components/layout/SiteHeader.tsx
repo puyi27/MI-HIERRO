@@ -7,6 +7,7 @@ const NAV_LINKS = [
   { href: "/marca-personal-novilleros", label: "Novilleros" },
   { href: "/hierro-yeguada-pre", label: "Yeguadas" },
   { href: "/encargar-hierro-forjado", label: "Forja física" },
+  { href: "/mis-hierros", label: "Mis hierros" },
 ];
 
 export function SiteHeader() {

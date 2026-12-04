@@ -73,6 +73,7 @@ function forgeUserRecord(user: {
   id: string;
   sessionToken: string;
   email: string | null;
+  emailVerifiedAt: Date | null;
   name: string | null;
   activePack: string;
   creditsLimit: number;
@@ -85,6 +86,7 @@ function forgeUserRecord(user: {
     id: user.id,
     sessionToken: user.sessionToken,
     email: user.email,
+    emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
     name: user.name,
     activePack: user.activePack as ActivePack,
     creditsLimit: user.creditsLimit,
@@ -342,7 +344,8 @@ export const prismaStore: ForgeStore = {
     const created = await prisma.forgeUser.create({
       data: {
         sessionToken: input.sessionToken,
-        email: input.email ?? null,
+        email: input.email ? input.email.trim().toLowerCase() : null,
+        emailVerifiedAt: input.emailVerifiedAt ? new Date(input.emailVerifiedAt) : null,
         name: input.name ?? null,
         activePack: (input.activePack ?? "FREE") as ActivePack,
         creditsLimit: input.creditsLimit ?? 2,
@@ -363,13 +366,32 @@ export const prismaStore: ForgeStore = {
     return user ? forgeUserRecord(user) : null;
   },
 
+  async getForgeUserByEmail(email: string) {
+    const user = await prisma.forgeUser.findUnique({ where: { email: email.trim().toLowerCase() } });
+    return user ? forgeUserRecord(user) : null;
+  },
+
+  async adoptUserAssets(fromUserId: string, toUserId: string) {
+    if (!fromUserId || !toUserId || fromUserId === toUserId) return;
+    await prisma.$transaction([
+      prisma.design.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } }),
+      prisma.forgeJob.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } }),
+    ]);
+  },
+
   async updateForgeUser(id: string, patch: UpdateForgeUserInput) {
     const existing = await prisma.forgeUser.findUnique({ where: { id } });
     if (!existing) return null;
     const updated = await prisma.forgeUser.update({
       where: { id },
       data: {
-        email: patch.email,
+        email: patch.email === undefined ? undefined : patch.email ? patch.email.trim().toLowerCase() : null,
+        emailVerifiedAt:
+          patch.emailVerifiedAt === undefined
+            ? undefined
+            : patch.emailVerifiedAt
+              ? new Date(patch.emailVerifiedAt)
+              : null,
         name: patch.name,
         activePack: patch.activePack as ActivePack | undefined,
         creditsLimit: patch.creditsLimit,

@@ -12,6 +12,7 @@ import {
   isForgeKillSwitchActive,
   recordAiTelemetry,
   recordForgeJob,
+  type ForgeRenderPersistInput,
 } from "@/lib/forge/forgePersistence";
 import { putJobContext, putRender, saveJob } from "@/lib/forge/jobStore";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/lib/forge/semanticCache";
 import { isAdminRequest } from "@/lib/security/admin";
 import { deviceKey, rateLimit, releaseRateLimit, type RateLimitResult } from "@/lib/security/rate-limit";
+import { applyVerifiedSessionCookie, resolveSessionForForge } from "@/lib/security/userAuth";
 import { canPersistMaster, saveMasterPng } from "@/lib/storage/masterStore";
 import {
   forgeEventSchema,
@@ -144,6 +146,7 @@ interface SessionOutcome {
   rejected: number;
   cached: boolean;
   costEur: number;
+  renders?: ForgeRenderPersistInput[];
 }
 
 interface SlotGate {
@@ -328,6 +331,14 @@ async function runForgeSession(
         rejected: 0,
         cached: true,
         costEur: 0,
+        renders: cached.entries.map((entry) => ({
+          slot: entry.slot,
+          archetype: entry.archetype,
+          rasterKey: `${jobId}-r${entry.slot}`,
+          rasterMaskBase64: entry.maskBase64,
+          forgeabilityIndex: entry.forgeabilityIndex,
+          clientReasonEs: proposals.find((item) => item.slot === entry.slot)?.clientReasonEs,
+        })),
       };
     }
   }
@@ -551,6 +562,21 @@ async function runForgeSession(
     }),
   );
 
+  const persistedRenders: ForgeRenderPersistInput[] = [];
+  for (const proposal of proposals) {
+    const mask = maskBySlot.get(proposal.slot);
+    if (!mask) continue;
+    persistedRenders.push({
+      slot: proposal.slot,
+      archetype: proposal.archetype,
+      rasterKey: proposal.renderId,
+      rasterMaskBase64: mask.toString("base64"),
+      forgeabilityIndex: proposal.forgeabilityIndex,
+      clientReasonEs: proposal.clientReasonEs,
+      qualityGate: gates.get(proposal.slot) ?? null,
+    });
+  }
+
   if (cacheKey) {
     const entries: SemanticCacheEntry[] = [];
     for (const [slot] of approved) {
@@ -579,6 +605,7 @@ async function runForgeSession(
     rejected,
     cached: false,
     costEur,
+    renders: persistedRenders,
   };
 }
 
@@ -656,6 +683,7 @@ export async function POST(request: Request) {
     consumedLimit = limit;
   }
 
+  const forgeUserSession = await resolveSessionForForge(request);
   const jobId = randomUUID();
   const at = Date.now();
   const snapshot: ForgeJobSnapshot = {
@@ -681,6 +709,7 @@ export async function POST(request: Request) {
     }),
     recordForgeJob({
       jobId,
+      userId: forgeUserSession?.userId ?? null,
       initials: parsed.data.initials,
       profile: parsed.data.profile,
       useCase: parsed.data.useCase,
@@ -750,6 +779,7 @@ export async function POST(request: Request) {
         }
         await recordForgeJob({
           jobId,
+          userId: forgeUserSession?.userId ?? null,
           initials: parsed.data.initials,
           profile: parsed.data.profile,
           useCase: parsed.data.useCase,
@@ -763,6 +793,7 @@ export async function POST(request: Request) {
           costEur: outcome.costEur,
           retries: outcome.retries,
           error: outcome.status === "FAILED" ? "forge_session_failed" : null,
+          renders: outcome.renders,
         });
         await recordAiTelemetry({
           jobId,
@@ -785,7 +816,7 @@ export async function POST(request: Request) {
     },
   });
 
-  return new Response(stream, {
+  const response = new NextResponse(stream, {
     status: 200,
     headers: {
       ...NO_STORE,
@@ -795,6 +826,7 @@ export async function POST(request: Request) {
       "X-Robots-Tag": "noindex, nofollow",
     },
   });
+  return forgeUserSession?.cookieValue ? applyVerifiedSessionCookie(response, forgeUserSession.cookieValue) : response;
 }
 
 export async function GET() {

@@ -70,21 +70,35 @@ enum ForgeJobStatus {
 }
 
 model ForgeUser {
-  id           String         @id @default(cuid())
-  sessionToken String         @unique
-  email        String?
-  name         String?
-  activePack   ActivePackType @default(FREE)
-  creditsLimit Int            @default(2)
-  creditsUsed  Int            @default(0)
-  unlimited    Boolean        @default(false)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id              String         @id @default(cuid())
+  sessionToken    String         @unique
+  email           String?        @unique
+  emailVerifiedAt DateTime?
+  name            String?
+  activePack      ActivePackType @default(FREE)
+  creditsLimit    Int            @default(2)
+  creditsUsed     Int            @default(0)
+  unlimited       Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  designs Design[]
+  designs   Design[]
+  forgeJobs ForgeJob[]
 
   @@index([createdAt])
   @@index([activePack])
+}
+
+model AuthLoginToken {
+  id         String    @id @default(cuid())
+  email      String
+  tokenHash  String    @unique
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, createdAt])
 }
 
 model Design {
@@ -200,6 +214,8 @@ model RecraftStyle {
 model ForgeJob {
   id              String         @id @default(cuid())
   jobId           String         @unique
+  userId          String?
+  user            ForgeUser?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   initials        String
   profile         String
   useCase         String
@@ -220,6 +236,7 @@ model ForgeJob {
 
   @@index([createdAt])
   @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 model ForgeRender {
@@ -229,6 +246,8 @@ model ForgeRender {
   slot              Int
   archetype         String
   rasterKey         String
+  rasterMaskBase64  String?  @db.Text
+  clientReasonEs    String?
   qualityGate       Json?
   forgeabilityIndex Int?
   vectorized        Boolean  @default(false)
@@ -236,6 +255,7 @@ model ForgeRender {
   createdAt         DateTime @default(now())
 
   @@unique([jobId, slot])
+  @@index([rasterKey])
   @@index([createdAt])
 }
 

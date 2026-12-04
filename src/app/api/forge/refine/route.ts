@@ -16,6 +16,7 @@ import {
   estimateRefineCostEur,
   isForgeKillSwitchActive,
   recordAiTelemetry,
+  recordRefinedRender,
 } from "@/lib/forge/forgePersistence";
 import { getJob, getJobContext, getRender, putRender } from "@/lib/forge/jobStore";
 import { consumeRefinement, releaseRefinement } from "@/lib/forge/refineQuota";
@@ -157,7 +158,16 @@ export async function POST(request: Request) {
 
     const mask = await buildTransparentMask(png);
     const newRenderId = refinedRenderId(jobId);
-    await putRender(newRenderId, mask.toString("base64"));
+    const maskBase64 = mask.toString("base64");
+    await putRender(newRenderId, maskBase64);
+    await recordRefinedRender(jobId, {
+      slot: 100,
+      archetype: proposal.archetype,
+      rasterKey: newRenderId,
+      rasterMaskBase64: maskBase64,
+      forgeabilityIndex: proposal.forgeabilityIndex,
+      clientReasonEs: proposal.clientReasonEs,
+    });
 
     await recordAiTelemetry({
       jobId,

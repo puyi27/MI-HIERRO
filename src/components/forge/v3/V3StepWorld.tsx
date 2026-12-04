@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, Check, Download, Loader2, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, ArrowLeft, Bookmark, Check, Download, Loader2, RotateCcw } from "lucide-react";
 import type { ArchetypeV3, ForgeProposalV3, RefinementV3 } from "@/types/forgeV3";
 import { LegalNotice } from "@/components/layout/LegalNotice";
 
@@ -85,7 +86,11 @@ export function V3StepWorld({
         <div>
           <p className="eyebrow">Paso 04 · Visor</p>
           <h1 className="mt-3 font-display text-2xl text-forge-ink sm:text-3xl">
-            Cinco hierros para {initials || "tu casa"}
+            {proposals.length === 5
+              ? `Cinco hierros para ${initials || "tu casa"}`
+              : proposals.length === 1
+                ? `Tu hierro para ${initials || "tu casa"}`
+                : `${proposals.length} hierros para ${initials || "tu casa"}`}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -206,6 +211,13 @@ export function V3StepWorld({
             <p className="mt-2 text-center text-[0.6rem] uppercase tracking-[0.14em] text-forge-graphite">
               PNG 1080×1920 con firma y marca de agua
             </p>
+            <Link
+              href="/mis-hierros"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 border border-forge-border bg-forge-white px-4 py-2.5 text-[0.62rem] uppercase tracking-[0.12em] text-forge-ink transition hover:border-forge-leather"
+            >
+              <Bookmark className="h-3.5 w-3.5" aria-hidden />
+              Guardar en Mis hierros
+            </Link>
           </div>
 
           {error ? (

@@ -1,4 +1,5 @@
 import { forgeJobContextSchema, forgeJobSnapshotSchema, type ForgeJobContextV3, type ForgeJobSnapshot } from "@/types/forgeV3";
+import { getPersistedRenderMask } from "@/lib/forge/forgePersistence";
 import { redisRestConfig } from "@/lib/redis/config";
 
 const JOB_TTL_SECONDS = 600;
@@ -124,9 +125,14 @@ export async function getRender(renderId: string): Promise<Buffer | null> {
     raw = null;
   }
   if (!raw) raw = memoryGet(memoryRenders, renderId);
-  if (!raw) return null;
-  const buffer = Buffer.from(raw, "base64");
-  return buffer.length > 0 ? buffer : null;
+  if (raw) {
+    const buffer = Buffer.from(raw, "base64");
+    return buffer.length > 0 ? buffer : null;
+  }
+  const persisted = await getPersistedRenderMask(renderId);
+  if (!persisted) return null;
+  await putRender(renderId, persisted.toString("base64"));
+  return persisted;
 }
 
 export async function putJobContext(context: ForgeJobContextV3): Promise<void> {

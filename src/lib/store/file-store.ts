@@ -246,7 +246,8 @@ export const fileStore: ForgeStore = {
       const record: ForgeUserRecord = {
         id: randomUUID(),
         sessionToken: input.sessionToken,
-        email: input.email ?? null,
+        email: input.email ? input.email.trim().toLowerCase() : null,
+        emailVerifiedAt: input.emailVerifiedAt ?? null,
         name: input.name ?? null,
         activePack: input.activePack ?? "FREE",
         creditsLimit: input.creditsLimit ?? 2,
@@ -270,11 +271,29 @@ export const fileStore: ForgeStore = {
     return database.users.find((user) => user.sessionToken === sessionToken) ?? null;
   },
 
+  async getForgeUserByEmail(email: string) {
+    const normalized = email.trim().toLowerCase();
+    const database = await readDatabase();
+    return database.users.find((user) => user.email?.trim().toLowerCase() === normalized) ?? null;
+  },
+
+  async adoptUserAssets(fromUserId: string, toUserId: string) {
+    if (!fromUserId || !toUserId || fromUserId === toUserId) return;
+    await mutate((database) => {
+      for (const design of database.designs) {
+        if (design.userId === fromUserId) design.userId = toUserId;
+      }
+    });
+    const { adoptMemoryForgeJobs } = await import("@/lib/forge/forgePersistence");
+    await adoptMemoryForgeJobs(fromUserId, toUserId);
+  },
+
   async updateForgeUser(id: string, patch: UpdateForgeUserInput) {
     return mutate((database) => {
       const user = database.users.find((item) => item.id === id);
       if (!user) return null;
-      if (patch.email !== undefined) user.email = patch.email;
+      if (patch.email !== undefined) user.email = patch.email ? patch.email.trim().toLowerCase() : null;
+      if (patch.emailVerifiedAt !== undefined) user.emailVerifiedAt = patch.emailVerifiedAt;
       if (patch.name !== undefined) user.name = patch.name;
       if (patch.activePack !== undefined) user.activePack = patch.activePack;
       if (patch.creditsLimit !== undefined) user.creditsLimit = patch.creditsLimit;

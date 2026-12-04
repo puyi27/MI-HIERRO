@@ -72,3 +72,17 @@ export function leadEmail(lead: {
       ${WRAP_END}`,
   };
 }
+
+export function magicLoginEmail(loginUrl: string, code: string): { subject: string; html: string } {
+  return {
+    subject: `Tu acceso a MI HIERRO · Código ${code}`,
+    html: `${WRAP_START}
+      <h1 style="font-size:26px;font-weight:400;color:#C89B63;margin:0 0 18px">Tu acceso a la fragua</h1>
+      <p style="line-height:1.7">Entra con un solo toque para guardar y consultar todos tus hierros desde cualquier dispositivo:</p>
+      <p style="margin:26px 0"><a href="${loginUrl}" style="background:#C89B63;color:#0C0B0A;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Entrar en MI HIERRO</a></p>
+      <p style="line-height:1.7;color:#B9AD9C;font-size:14px">Si prefieres introducir el código en la pantalla abierta:</p>
+      <p style="font-size:28px;letter-spacing:6px;font-weight:bold;color:#F2E9DA;margin:10px 0 22px">${code}</p>
+      <p style="line-height:1.7;color:#8E8375;font-size:13px">Caduca en 15 minutos y solo puede utilizarse una vez.</p>
+      ${WRAP_END}`,
+  };
+}

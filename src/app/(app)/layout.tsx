@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ArrowLeft, Bookmark, RotateCcw } from "lucide-react";
 import { Wordmark } from "@/components/brand/Wordmark";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -11,6 +11,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Wordmark compact />
           </Link>
           <div className="flex items-center gap-4">
+            <Link
+              href="/mis-hierros"
+              className="inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.12em] text-forge-ink transition hover:text-forge-grana"
+            >
+              <Bookmark className="h-3.5 w-3.5" aria-hidden />
+              Mis hierros
+            </Link>
             <Link
               href="/forjar"
               className="inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.12em] text-forge-leather transition hover:text-forge-ink"

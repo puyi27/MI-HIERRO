@@ -54,6 +54,7 @@ export interface ForgeUserRecord {
   id: string;
   sessionToken: string;
   email: string | null;
+  emailVerifiedAt?: string | null;
   name: string | null;
   activePack: ActivePack;
   creditsLimit: number;
@@ -66,6 +67,7 @@ export interface ForgeUserRecord {
 export interface CreateForgeUserInput {
   sessionToken: string;
   email?: string | null;
+  emailVerifiedAt?: string | null;
   name?: string | null;
   activePack?: ActivePack;
   creditsLimit?: number;
@@ -75,6 +77,7 @@ export interface CreateForgeUserInput {
 
 export interface UpdateForgeUserInput {
   email?: string | null;
+  emailVerifiedAt?: string | null;
   name?: string | null;
   activePack?: ActivePack;
   creditsLimit?: number;
@@ -170,6 +173,8 @@ export interface ForgeStore {
   createForgeUser(input: CreateForgeUserInput): Promise<ForgeUserRecord>;
   getForgeUser(id: string): Promise<ForgeUserRecord | null>;
   getForgeUserByToken(sessionToken: string): Promise<ForgeUserRecord | null>;
+  getForgeUserByEmail(email: string): Promise<ForgeUserRecord | null>;
+  adoptUserAssets(fromUserId: string, toUserId: string): Promise<void>;
   updateForgeUser(id: string, patch: UpdateForgeUserInput): Promise<ForgeUserRecord | null>;
   consumeForgeCredit(id: string): Promise<ForgeUserRecord | null>;
   listForgeUsers(limit?: number): Promise<ForgeUserRecord[]>;
