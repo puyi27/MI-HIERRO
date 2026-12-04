@@ -92,7 +92,9 @@ export function buildRecraftV4Body(prompt: string, styleId: string): RecraftV4Bo
 
 export function recraftV4StyleId(school: SchoolV3): string | null {
   const value = process.env[V3_SCHOOL_META[school].styleEnv]?.trim();
-  return value ? value : null;
+  if (value) return value;
+  const alias = process.env[`RECRAFT_STYLE_${school}`]?.trim();
+  return alias ? alias : null;
 }
 
 async function downloadImage(url: string): Promise<Buffer | null> {

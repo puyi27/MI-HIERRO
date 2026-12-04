@@ -36,6 +36,10 @@ beforeEach(() => {
   delete process.env.RECRAFT_STYLE_V4_MONOGRAMA;
   delete process.env.RECRAFT_STYLE_V4_HERALDICO;
   delete process.env.RECRAFT_STYLE_V4_GEOMETRICO;
+  delete process.env.RECRAFT_STYLE_TRADICIONAL;
+  delete process.env.RECRAFT_STYLE_MONOGRAMA;
+  delete process.env.RECRAFT_STYLE_HERALDICO;
+  delete process.env.RECRAFT_STYLE_GEOMETRICO;
 });
 
 describe("cliente Recraft V4", () => {
@@ -97,6 +101,8 @@ describe("cliente Recraft V4", () => {
 
   it("resuelve el style_id por escuela desde el entorno", () => {
     expect(recraftV4StyleId("TRADICIONAL")).toBeNull();
+    process.env.RECRAFT_STYLE_TRADICIONAL = "style-alias";
+    expect(recraftV4StyleId("TRADICIONAL")).toBe("style-alias");
     process.env.RECRAFT_STYLE_V4_TRADICIONAL = "style-tradicional";
     expect(recraftV4StyleId("TRADICIONAL")).toBe("style-tradicional");
     expect(recraftV4StyleId("HERALDICO")).toBeNull();

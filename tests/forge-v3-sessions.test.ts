@@ -8,6 +8,7 @@ import { forgeEventSchema } from "@/types/forgeV3";
 
 delete process.env.RECRAFT_API_KEY;
 delete process.env.RECRAFT_STYLE_V4_TRADICIONAL;
+delete process.env.RECRAFT_STYLE_TRADICIONAL;
 delete process.env.GEMINI_API_KEY;
 delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -61,6 +62,7 @@ beforeEach(() => {
   resetMemoryRateLimit();
   delete process.env.RECRAFT_API_KEY;
   delete process.env.RECRAFT_STYLE_V4_TRADICIONAL;
+  delete process.env.RECRAFT_STYLE_TRADICIONAL;
   delete process.env.FORGE_KILL_SWITCH;
 });
 
