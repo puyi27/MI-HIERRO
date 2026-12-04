@@ -21,7 +21,8 @@ import {
   writeSemanticCache,
   type SemanticCacheEntry,
 } from "@/lib/forge/semanticCache";
-import { deviceKey, rateLimit } from "@/lib/security/rate-limit";
+import { isAdminRequest } from "@/lib/security/admin";
+import { deviceKey, rateLimit, releaseRateLimit, type RateLimitResult } from "@/lib/security/rate-limit";
 import { canPersistMaster, saveMasterPng } from "@/lib/storage/masterStore";
 import {
   forgeEventSchema,
@@ -43,6 +44,12 @@ export const maxDuration = 60;
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" } as const;
 const FORGE_SESSION_LIMIT = 1;
 const FORGE_SESSION_WINDOW_SECONDS = 86400;
+
+function forgeSessionDailyLimit(): number {
+  const configured = Number(process.env.FORGE_SESSION_DAILY_LIMIT);
+  if (Number.isInteger(configured) && configured >= 1) return configured;
+  return FORGE_SESSION_LIMIT;
+}
 
 const REFERENCE_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const REFERENCE_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
@@ -567,21 +574,27 @@ export async function POST(request: Request) {
     );
   }
 
-  const limit = await rateLimit(deviceKey(request, "forge-sesion"), FORGE_SESSION_LIMIT, FORGE_SESSION_WINDOW_SECONDS);
-  if (!limit.success) {
-    return NextResponse.json(
-      {
-        error: "Ya has forjado tu sesión gratuita de hoy. Vuelve mañana o solicita una revisión profesional.",
-        retryAt: limit.resetAt,
-      },
-      {
-        status: 429,
-        headers: {
-          ...NO_STORE,
-          "Retry-After": String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))),
+  const adminSession = isAdminRequest(request);
+  const sessionLimitKey = deviceKey(request, "forge-sesion");
+  let consumedLimit: RateLimitResult | null = null;
+  if (!adminSession) {
+    const limit = await rateLimit(sessionLimitKey, forgeSessionDailyLimit(), FORGE_SESSION_WINDOW_SECONDS);
+    if (!limit.success) {
+      return NextResponse.json(
+        {
+          error: "Ya has forjado tu sesión gratuita de hoy. Vuelve mañana o solicita una revisión profesional.",
+          retryAt: limit.resetAt,
         },
-      },
-    );
+        {
+          status: 429,
+          headers: {
+            ...NO_STORE,
+            "Retry-After": String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))),
+          },
+        },
+      );
+    }
+    consumedLimit = limit;
   }
 
   const jobId = randomUUID();
@@ -661,6 +674,9 @@ export async function POST(request: Request) {
         await emit(forgeEventSchema.parse({ type: "failed", jobId, at: Date.now(), code, message }));
         outcome = { status: "FAILED", proposals: 0, generated: 0, retries: 0, rejected: 0, cached: false, costEur: 0 };
       } finally {
+        if (consumedLimit && outcome.status !== "COMPLETED") {
+          await releaseRateLimit(sessionLimitKey, consumedLimit.backend);
+        }
         await recordForgeJob({
           jobId,
           initials: parsed.data.initials,

@@ -153,13 +153,13 @@ async function upstashRelease(key: string, url: string, token: string): Promise<
   });
 }
 
-export async function releaseFreeAiGeneration(request: Request, now = new Date()): Promise<void> {
-  const key = freeAiDailyKey(request, now);
+export async function releaseRateLimit(key: string, backend?: RateLimitResult["backend"]): Promise<void> {
   const memory = counters.get(key);
   if (memory) {
     memory.count = Math.max(0, memory.count - 1);
     if (memory.count === 0) counters.delete(key);
   }
+  if (backend === "memory") return;
   const redis = redisRestConfig();
   if (!redis) return;
   try {
@@ -167,6 +167,10 @@ export async function releaseFreeAiGeneration(request: Request, now = new Date()
   } catch {
     return;
   }
+}
+
+export async function releaseFreeAiGeneration(request: Request, now = new Date()): Promise<void> {
+  await releaseRateLimit(freeAiDailyKey(request, now));
 }
 
 export async function peekFreeAiGeneration(request: Request, now = new Date()): Promise<RateLimitResult> {

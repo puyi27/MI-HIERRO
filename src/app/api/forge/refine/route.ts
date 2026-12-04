@@ -19,6 +19,7 @@ import {
 } from "@/lib/forge/forgePersistence";
 import { getJob, getJobContext, getRender, putRender } from "@/lib/forge/jobStore";
 import { consumeRefinement, releaseRefinement } from "@/lib/forge/refineQuota";
+import { isAdminRequest } from "@/lib/security/admin";
 import { V3_REFINEMENT_META, refinementRequestSchema } from "@/types/forgeV3";
 
 export const runtime = "nodejs";
@@ -104,7 +105,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const quota = await consumeRefinement(jobId);
+  const adminSession = isAdminRequest(request);
+  const quota = adminSession
+    ? { success: true, remaining: 99, resetAt: Date.now() + 86400 * 1000, backend: "memory" as const }
+    : await consumeRefinement(jobId);
   if (!quota.success) {
     return NextResponse.json(
       {
@@ -176,7 +180,7 @@ export async function POST(request: Request) {
       { status: 200, headers: NO_STORE },
     );
   } catch (error) {
-    await releaseRefinement(jobId);
+    if (!adminSession) await releaseRefinement(jobId);
     await recordAiTelemetry({
       jobId,
       provider: "recraft",

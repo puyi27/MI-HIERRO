@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { redisRestConfig } from "@/lib/redis/config";
-import { rateLimit, resetMemoryRateLimit } from "@/lib/security/rate-limit";
+import { rateLimit, releaseRateLimit, resetMemoryRateLimit } from "@/lib/security/rate-limit";
 
 beforeEach(() => {
   delete process.env.UPSTASH_REDIS_REST_URL;
@@ -38,5 +38,29 @@ describe("rate limit local", () => {
     process.env.UPSTASH_REDIS_REST_URL = "https://primary.example.upstash.io/";
     process.env.UPSTASH_REDIS_REST_TOKEN = "primary-token";
     expect(redisRestConfig()).toEqual({ url: "https://primary.example.upstash.io", token: "primary-token" });
+  });
+
+  it("libera el cupo consumido tanto en memoria como en Redis", async () => {
+    const first = await rateLimit("test:release", 1, 60);
+    expect(first.success).toBe(true);
+    expect((await rateLimit("test:release", 1, 60)).success).toBe(false);
+
+    await releaseRateLimit("test:release", "memory");
+    await releaseRateLimit("test:release", "memory");
+    expect((await rateLimit("test:release", 1, 60)).success).toBe(true);
+
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify([{ result: 0 }]), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.UPSTASH_REDIS_REST_URL = "https://primary.example.upstash.io";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "primary-token";
+
+    await releaseRateLimit("test:release", "memory");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await releaseRateLimit("test:release", "upstash");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(String(init.body)).toContain("\"DECR\",\"mi-hierro:test:release\"");
+    vi.unstubAllGlobals();
   });
 });

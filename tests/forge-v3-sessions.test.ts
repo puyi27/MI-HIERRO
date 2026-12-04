@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTransparentMask } from "@/lib/ai/recraft";
 import { deleteJob, getJob, putRender, resetMemoryJobStore, saveJob } from "@/lib/forge/jobStore";
+import { ADMIN_COOKIE, createAdminSession } from "@/lib/security/admin";
 import { resetMemoryRateLimit } from "@/lib/security/rate-limit";
 import type { ForgeJobSnapshot } from "@/types/forgeV3";
 import { forgeEventSchema } from "@/types/forgeV3";
@@ -64,6 +65,8 @@ beforeEach(() => {
   delete process.env.RECRAFT_STYLE_V4_TRADICIONAL;
   delete process.env.RECRAFT_STYLE_TRADICIONAL;
   delete process.env.FORGE_KILL_SWITCH;
+  delete process.env.FORGE_SESSION_DAILY_LIMIT;
+  delete process.env.ADMIN_PASSWORD;
 });
 
 describe("sesión de forja V3 sin fuga", () => {
@@ -251,6 +254,62 @@ describe("referencia opcional multimodal", () => {
     expect(secondText).toContain("\"type\":\"completed\"");
     expect(log).toContain("hasRef=1");
     expect(log).not.toContain(body.referenceImage.dataBase64.slice(0, 40));
+  });
+
+  it("libera el cupo si Recraft falla, permite bypass con sesión admin y respeta FORGE_SESSION_DAILY_LIMIT", async () => {
+    process.env.RECRAFT_STYLE_V4_TRADICIONAL = "style-test";
+    process.env.RECRAFT_API_KEY = "test-key";
+    process.env.ADMIN_PASSWORD = "test-admin-password";
+
+    const failingFetch = vi.fn(async () => new Response("upstream down", { status: 500 }));
+    vi.stubGlobal("fetch", failingFetch);
+
+    const failedFirst = await POST(
+      sessionRequest({ ...validBody, initials: "QR", blacksmithNote: "fallo-cuota" }),
+    );
+    expect(failedFirst.status).toBe(200);
+    const failedText = await failedFirst.text();
+    expect(failedText).toContain("RECRAFT_UNAVAILABLE");
+
+    const png = await sharp(Buffer.from(referenceCross)).png().toBuffer();
+    const okFetch = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", okFetch);
+
+    const retriedAfterFailure = await POST(
+      sessionRequest({ ...validBody, initials: "QS", blacksmithNote: "reintento-cuota" }),
+    );
+    expect(retriedAfterFailure.status).toBe(200);
+    expect(await retriedAfterFailure.text()).toContain("\"type\":\"completed\"");
+
+    process.env.FORGE_SESSION_DAILY_LIMIT = "2";
+    const secondAllowedByEnv = await POST(
+      sessionRequest({ ...validBody, initials: "GH", blacksmithNote: "limite-env" }),
+    );
+    expect(secondAllowedByEnv.status).toBe(200);
+    expect(await secondAllowedByEnv.text()).toContain("\"type\":\"completed\"");
+
+    const blockedThird = await POST(sessionRequest({ ...validBody, initials: "CD" }));
+    expect(blockedThird.status).toBe(429);
+
+    const adminCookie = createAdminSession().value;
+    const adminBypass = await POST(
+      new Request("http://localhost:3000/api/forge/sessions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: `${ADMIN_COOKIE}=${encodeURIComponent(adminCookie)}`,
+        },
+        body: JSON.stringify({ ...validBody, initials: "EF", blacksmithNote: "admin-bypass" }),
+      }),
+    );
+    expect(adminBypass.status).toBe(200);
+    expect(await adminBypass.text()).toContain("\"type\":\"completed\"");
   });
 });
 
