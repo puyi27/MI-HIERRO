@@ -731,4 +731,17 @@ describe("Quality Gate Fase B", () => {
     expect(visionState.prompts[0]).toContain("GEOMETRICO school");
     expect(visionState.prompts[0]).toContain("open circular ring");
   });
+
+  it("no rechaza por varianza de grosor un hierro coronado con perlas flotantes pequeñas", async () => {
+    const crownedWithPearls = canvas(
+      '<rect x="480" y="310" width="64" height="585" fill="#000000"/>' +
+        '<rect x="190" y="540" width="644" height="64" fill="#000000"/>' +
+        '<circle cx="432" cy="190" r="14" fill="#000000"/>' +
+        '<circle cx="512" cy="175" r="14" fill="#000000"/>' +
+        '<circle cx="592" cy="190" r="14" fill="#000000"/>',
+    );
+    const result = await auditRasterPhaseA(await raster(crownedWithPearls), { useCase: "FORJA_FISICA" });
+    expect(result.phaseA.passed).toBe(true);
+    expect(result.phaseA.reasons).toEqual([]);
+  });
 });

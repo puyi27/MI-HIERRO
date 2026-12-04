@@ -156,7 +156,7 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Stylized capitals of noble equestrian proportion subtly joined through a shared natural serif axis, reading left-to-right with intact letterforms.",
     clauseEn:
-      "noble capitals subtly linked along one natural serif axis, intact letterforms, both facing right, never mirrored, left-to-right, no frame",
+      "tightly welded Roman capitals fused on one natural serif axis, flared feet, left-to-right, never mirrored, no frame",
     fabricationEn: "subtle serif alignment keeps the noble capitals connected cleanly in one balanced piece",
     signature: /natural (?:serif )?axis|shared (?:clean |natural )?axis|shared stem|stepped interlock|subtle(?:ly)? (?:linked|joined)|noble frame|circular ring/i,
     clientReasonEs: "Iniciales de proporciones nobles unidas sutilmente por un eje natural, sin forzar ni deformar la letra.",
@@ -198,8 +198,8 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Intact clean capitals centered with generous breathing room inside a classic open symmetrical horseshoe arch, letters never bent or distorted.",
     clauseEn:
-      "intact clean capitals centered with air inside one fine symmetrical open horseshoe arch, never bent, fused or twisted",
-    fabricationEn: "open breathing space around the intact letters keeps the symmetrical horseshoe curve crisp at every scale",
+      "tightly welded capitals joined at base inside one symmetrical open horseshoe arch, outward-flared feet, never bent, fused or twisted",
+    fabricationEn: "open breathing space around the joined capitals keeps the symmetrical omega horseshoe arch crisp at every scale",
     signature: /horseshoe|semicircular|arch|oval curve|circular ring|cartouche/i,
     clientReasonEs: "Iniciales intactas centradas con respiro dentro de una herradura clásica abierta y simétrica.",
   },
@@ -212,7 +212,7 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Clean horizontal monogram reading left-to-right poised with breathing air above one thin symmetrical upward crescent cradle underneath, never stacked.",
     clauseEn:
-      "noble capitals in natural horizontal reading poised with clear white gap above one wide symmetrical single-stroke upward crescent cradle spanning under all letters, never stacked",
+      "tightly welded capitals in natural horizontal reading, flared feet, poised over one wide upward crescent cradle, never stacked",
     fabricationEn: "the thin upward crescent cradle balances smoothly beneath the horizontal monogram with crisp open clearance",
     signature: /crescent|cradle|hexagonal/i,
     clientReasonEs: "Monograma horizontal limpio asentado con aire sobre una fina media luna ascendente de ganadería andaluza.",
@@ -586,12 +586,160 @@ export const USE_CASE_FABRICATION: Record<UseCaseV3, string> = {
   DIGITAL: "crisp open shapes that stay legible at small avatar size",
 };
 
-const VERTICAL_STROKES = "BDEFHIKLMNÑPRTU";
+const VERTICAL_STROKES = "BDEFHIJKLMNÑPRTU";
 const CURVED_STROKES = "BCDGIJOPQRSU";
 const DIAGONAL_STROKES = "AKMNÑVWXYZ";
 
+export const ANATOMY_FAMILIES = {
+  pureVertical: ["E", "H", "I", "K", "M", "N", "Ñ"],
+  diagonalVertex: ["A", "V", "W", "X", "Y"],
+  asymmetricBarHook: ["F", "J", "L", "T", "Z"],
+  semiCurvedStem: ["B", "D", "P", "R", "U"],
+  stemlessCurved: ["C", "G", "O", "Q", "S"],
+} as const;
+
+export const MIXED_PAIR_FORGE_RECIPES = [
+  "continuous lower forged bridge sweeping smoothly from the flared foot into the lower tail of the curved letter",
+  "welded mid-height horizontal belt bar meeting the outer convex spine cleanly without entering open counters",
+  "clean dorsal tangential weld along the vertical flank with outer clearance",
+  "extended upper head serif bridge reaching cleanly to the upper crest of the curved letter",
+  "angled right leg curving smoothly in a spur tail cradling the lower outer curve tangentially",
+  "upward-curving crescent moon cradle base or horizontal anvil sill welding both intact capitals at their feet",
+  "extended crossbar of A or horizontal spur of G welded tangentially to the outer mid-spine of S",
+] as const;
+
+export const SINGLE_LETTER_FORGE_MODES = [
+  "prolonging the upright stem upward 25-30% into a crisp spear-point finial",
+  "curving the lower foot or right leg outward into an open forged spur-hook terminal",
+  "welding the lower sweep seamlessly onto an upward-curving crescent moon cradle base",
+  "projecting a short lateral horizontal anvil wedge from mid-height belt or spine",
+  "sprouting symmetrical outward omega horseshoe arms directly from both lower feet",
+  "crowning the central axis with an open three-prong livestock crown with bold spherical pearl tips",
+  "welding symmetrical open side scroll handles to mid-flanks inspired by historic Miura",
+  "prolonging the upper spine into a forged cross-potent or Santiago cross finial",
+  "sharpening an internal horizontal spur with a proportioned flared top bar or tilde",
+  "extending the central upright shaft downward 25-30% into a symmetrical two-prong open anchor",
+] as const;
+
+export const RECRAFT_V4_POSITIVE_VOCABULARY = {
+  bichromaticPlane: [
+    "Flat pure black #000000",
+    "flat solid black #000000",
+    "on solid #FFFFFF white background",
+    "on pure #FFFFFF white background",
+    "crisp orthographic 2D glyph",
+  ],
+  monolineBar: [
+    "monoline hand-forged wrought-iron",
+    "uniform wrought-iron bar weight",
+    "uniform bar thickness",
+    "consistent flat-bar iron stroke",
+    "slender uniform forged",
+  ],
+  forgedTerminals: [
+    "flared anvil feet",
+    "flared hammer-forged terminals",
+    "outward-flared feet",
+    "elongated flared terminals",
+    "blunt flared wedge ends",
+    "spur-hook terminal",
+  ],
+  weldedJoints: [
+    "joined by a welded mid-height horizontal belt bar",
+    "continuous lower forged bridge welded tangentially",
+    "welded tangentially at mid-flank",
+    "sharing their central parallel diagonal iron bar",
+    "fusing via welded spur-bridge",
+    "welded seamlessly onto",
+  ],
+  openCountersLtr: [
+    "reading left to right",
+    "side by side left to right",
+    "intact S",
+    "wide open counters",
+    "ample crisp negative space",
+    "single upright forged uppercase",
+  ],
+  spanishAttributes: [
+    "open three-prong livestock crown with bold circular forged pearl tips",
+    "symmetrical open omega horseshoe arch",
+    "upward-curving crescent moon cradle base with flared horn tips",
+    "single-wire open heraldic cartouche with scrolled open base",
+    "forged cross-potent apex",
+    "crisp spear-point finial",
+    "leftward anvil cross-tick",
+  ],
+} as const;
+
 function lettersWithAlphabet(letters: string[], alphabet: string): string[] {
   return letters.filter((letter) => alphabet.includes(letter));
+}
+
+function classifyLetterFamily(letter: string): keyof typeof ANATOMY_FAMILIES | null {
+  for (const [family, members] of Object.entries(ANATOMY_FAMILIES)) {
+    if ((members as readonly string[]).includes(letter)) {
+      return family as keyof typeof ANATOMY_FAMILIES;
+    }
+  }
+  return null;
+}
+
+export function buildInitialsForgeDirective(initials: string): string {
+  const letters = [...initials];
+  if (letters.length === 1) {
+    const ch = letters[0];
+    return `Single upright forged uppercase "${ch}": apply authentic cattle-brand character (spear finial, spur-hook foot, integrated upward crescent, omega arms from feet, 3-prong pearl crown, forged cross apex, anvil cross-tick, or two-prong open anchor) keeping "${ch}" solitary, unmistakable and strictly symmetrical or clean.`;
+  }
+  const hasEnhe = letters.includes("Ñ");
+  const families = letters.map((ch) => ({ ch, family: classifyLetterFamily(ch) }));
+  const stemless = families.filter((entry) => entry.family === "stemlessCurved").map((entry) => entry.ch);
+  const straightOrDiag = families.filter((entry) => entry.family !== "stemlessCurved").map((entry) => entry.ch);
+  const diag = families.filter((entry) => entry.family === "diagonalVertex").map((entry) => entry.ch);
+  const hooks = families.filter((entry) => entry.family === "asymmetricBarHook").map((entry) => entry.ch);
+  const repeated = new Set(letters).size < letters.length;
+  const rules: string[] = [];
+
+  if (hasEnhe) {
+    rules.push(
+      'Contains "Ñ": forge the tilde at 85-95% main bar thickness (either clean 12-15% gap above N or welded continuous upper serif bridge), placing any crown or cross only on the outer container or lower base rather than above the tilde.',
+    );
+  }
+  if (repeated) {
+    rules.push(
+      `Repeated initials in "${initials}": keep characters strictly side by side left to right connected via flared lower base bridge, mid-height belt bar or welded crescent cradle so overlapping never invents an unwanted M/W/8 ghost letter.`,
+    );
+  }
+  if (stemless.length > 0 && straightOrDiag.length > 0) {
+    rules.push(
+      `Mixed straight/diagonal (${straightOrDiag.join(",")}) + stemless curve (${stemless.join(",")}): keep all limbs of ${straightOrDiag.join(",")} 100% intact and keep the entire curve of ${stemless.join(",")} unbroken (zero vertical column slicing through ${stemless.join(",")}). Unite cleanly via welded mid-height horizontal belt bar, continuous lower foot-to-tail forged bridge, tangential dorsal/mid-flank kiss, extended upper serif bridge, or seamless weld onto a shared horseshoe or upward crescent cradle.`,
+    );
+  } else if (stemless.length === letters.length) {
+    rules.push(
+      `Pure stemless curved group (${letters.join(",")}): preserve both open curves completely clean inside without internal bars or 8/S-knots; unite only at an outer mid-flank dorsal tangent kiss, extended G-spur, or welded upward crescent cradle.`,
+    );
+  } else if (diag.length >= 2 && letters.length === 2 && letters[0] === "A" && (letters[1] === "V" || letters[1] === "W")) {
+    rules.push(
+      `Parallel diagonal pair "${initials}": share the central downward/upward diagonal iron bar seamlessly while terminating A's horizontal crossbar cleanly at the shared diagonal.`,
+    );
+  } else if (hooks.includes("J") && letters.length === 2) {
+    rules.push(
+      `Pair "${initials}" with J: weld a spur-bridge or lower leg onto the upright mid-shaft of J above its sweeping bottom hook, preserving open counter clearance without heavy diamond boxes.`,
+    );
+  } else if (straightOrDiag.length >= 2 && diag.includes("M") && diag.includes("V")) {
+    rules.push(
+      'Pair "MV": keep all four strokes of M upright (keeping M\'s vertical right leg intact rather than tilting it into V) and unite via continuous head-serif bridge, mid-height belt bar or lower forged cradle.',
+    );
+  } else {
+    rules.push(
+      `Vertical/diagonal group "${initials}": unite upright strokes along a genuine shared vertical axis, parallel diagonal bar or clean mid-height welded belt bar with flared anvil feet and generous counter clearance.`,
+    );
+  }
+  if (letters.length === 3) {
+    rules.push(
+      `Three-letter trio "${initials}": arrange horizontally left to right in balanced 1.35:1 to 1.55:1 panoramic framing with either central letter dominance (center letter 115-125% height) or isometric rhythm united by at most two coherent weld points and open margins.`,
+    );
+  }
+  return rules.join(" ");
 }
 
 export function describeInitialsAnatomy(initials: string): string {
@@ -599,17 +747,21 @@ export function describeInitialsAnatomy(initials: string): string {
   const vertical = lettersWithAlphabet(letters, VERTICAL_STROKES);
   const curved = lettersWithAlphabet(letters, CURVED_STROKES);
   const diagonal = lettersWithAlphabet(letters, DIAGONAL_STROKES);
+  const stemless = letters.filter((letter) => (ANATOMY_FAMILIES.stemlessCurved as readonly string[]).includes(letter));
   const parts = [
     vertical.length > 0 ? `astas verticales (${vertical.join(", ")})` : "",
     curved.length > 0 ? `curvas abiertas (${curved.join(", ")})` : "",
     diagonal.length > 0 ? `diagonales (${diagonal.join(", ")})` : "",
   ].filter(Boolean);
   if (letters.length === 1) {
-    return `Inicial única ${initials}: ${parts.join(", ")}; silueta clásica intacta y elegante, sin duplicar ni deformar la letra.`;
+    return `Inicial única ${initials}: ${parts.join(", ")}; carácter taurino forjado íntegro con transformación genuina en lanza, espuela, media luna, yunque, corona de perlas o cruz sin duplicar la letra.`;
   }
-  const weld = vertical.length > 0
-    ? "la unión sutil se resuelve respetando las astas naturales en lectura izquierda a derecha"
-    : "el enlace se resuelve con un único cruce armónico entre curvas y diagonales";
+  const weld =
+    stemless.length > 0 && vertical.length + diagonal.length > 0
+      ? `curvas continuas sin asta (${stemless.join(", ")}): prohibido atravesarlas con palos verticales o amputar patas; resolver por faja horizontal soldada, puente continuo de pie acampanado, abrazo tangencial por el lomo, serifa superior corrida o cuna basal en media luna`
+      : vertical.length > 0
+        ? "soldadura limpia respetando todas las astas y diagonales en lectura estricta izquierda a derecha sin mutilar trazos"
+        : "abrazo tangencial convexo o cuna basal común en lectura estricta izquierda a derecha";
   return `Iniciales ${initials}: ${parts.join(", ")}; ${weld}.`;
 }
 
@@ -756,6 +908,19 @@ export const FORGEABILITY_THRESHOLDS = {
   maxInkCoverage: 0.38,
   maxConnectedComponents: 14,
   minCanvasMarginRatio: 0.12,
+} as const;
+
+export const UNIFIED_MULTIUSE_THRESHOLDS = {
+  balancedMinStrokeRatio: 0.058,
+  unifiedMinStrokeRatio: 0.065,
+  unifiedOptimalStrokeRatio: 0.07,
+  unifiedMaxStrokeRatio: 0.078,
+  globalMinClearanceMultiplier: 1.5,
+  forjaMinClearanceMultiplier: 1.8,
+  pearlDiameterMinRatio: 1.35,
+  pearlDiameterMaxRatio: 1.65,
+  crownedGapMinRatio: 0.1,
+  crownedGapMaxRatio: 0.14,
 } as const;
 
 export const CANON_BLACKLIST = [

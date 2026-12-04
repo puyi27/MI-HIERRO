@@ -5,12 +5,14 @@ import {
   CANON_PROMPT_BANS,
   CROSS_FINIAL_CLAUSE_EN,
   CROSS_FINIAL_SHORT_CLAUSE_EN,
+  RECRAFT_V4_POSITIVE_VOCABULARY,
   SCHOOL_GEOMETRIES,
   SIDE_BY_SIDE_PATTERN,
   SINGLE_LETTER_FORBIDDEN_PATTERN,
   SOLID_COMPOSITION_BANS,
   USE_CASE_FABRICATION,
   WELD_ARCHITECTURES,
+  buildInitialsForgeDirective,
   canonBrief,
   clientReasonFor,
   describeInitialsAnatomy,
@@ -112,42 +114,42 @@ const CROWN_LEAD: Record<SchoolV3, string> = {
 
 const SCHOOL_DIRECTIONS: Record<SchoolV3, string> = {
   TRADICIONAL:
-    "School TRADICIONAL designs classic Spanish equestrian and Jerez/Seville cattle-ranch Roman typography: noble proportions, firm clean strokes, elegant flared serifs, never coarse or tribal. Keep five distinct letter-tailored compositions: shared-axis monogram exploiting the letters' own stems or diagonals, luxury equestrian-seal single crossing, monumental capitals with floating top finial, intact letters centered inside one symmetrical open horseshoe arch, and an original forged anchor seal (forged stirrup collar, symmetrical spur yoke, or wide single-stroke balanced crescent spanning under all letters).",
+    "School TRADICIONAL channels historic Andalusian & Salamancan fighting-bull cattle brands (Boletín RUCTL, 6.5-8.2% wrought-iron bar weight): flared anvil feet, spur-hook terminals, open anti-blur counters and strict left-to-right alignment. Produce five orthogonal architectures: (1) shared vertical/diagonal stem or welded mid-height horizontal belt bar (unframed), (2) continuous lower foot-to-tail forged bridge, upper serif bridge or dorsal tangential weld preserving intact curves, (3) tangentially welded capitals crowned by an open three-prong livestock crown with bold circular forged pearl tips (or forge cross), (4) symmetrical open omega horseshoe forged arch with outward-flared feet framing compact capitals joined at base, (5) lower feet welded seamlessly onto an upward-curving crescent moon cradle base with flared horn tips (or two-prong open anchor).",
   MONOGRAMA:
-    "School MONOGRAMA channels haute joaillerie and ultra-clean editorial seal typography: fluid curves, generous breathing air and harmonic proportions with no heavy contour: custom shared-axis curves, single harmonic crossing, clean floating finial, intact letters inside an open oval loop, and an original sculptural seal (continuous sweeping serif ribbon beneath both letters, open teardrop collar, or delicate balanced anchor flourish).",
+    "School MONOGRAMA channels noble Spanish PRE stud farm brands (Yeguada de la Cartuja / Yeguada Militar heritage, tall 1:1.25 stately proportion): slender uniform wrought-iron bar, elongated flared terminals, open counters and equine elegance. Five orthogonal architectures: (1) slender shared upright shaft or narrow stirrup waist belt bar, (2) sweeping ascending spur-bridge or continuous foot-to-tail ligature with clean tangential contact, (3) monogram crowned by an open conopial diadem or stylized three-prong pearl coronet, (4) tall slender open oval ring or high-shoulder open horseshoe framing centered capitals with generous air, (5) seamless weld onto a stylized vaquero stirrup or open spur yoke.",
   HERALDICO:
-    "School HERALDICO designs solemn symmetrical lapidary Roman capitals with thin noble framing: classic axis inside a thin open wire escutcheon contour, intertwined capitals flanked by two thin symmetrical classic scrolls, noble monumental capitals with floating 20-percent finial, intact capitals centered inside an open horseshoe with delicate heraldic cartouche outline, and an original lapidary seal (stepped double-scroll bracket, open heraldic lozenge collar, or symmetrical forged anchor cradle spanning cleanly under all letters). Only this school may use \"thin open wire escutcheon contour\" and \"heraldic cartouche outline\". Never solid shields, heavy badges, esports, modern crests, spiky crowns or battlements.",
+    "School HERALDICO designs solemn symmetrical lapidary Roman capitals and Spanish rural heraldic wrought-iron latticework (rejería de un solo hilo abierto): slender uniform black ironwork, scrolled terminals and solemn axial poise. Five orthogonal architectures: (1) upright central spear-point shaft uniting compatible stems or parallel flared serifs, (2) intertwined single-wire cipher with clean forged scroll hook at waist/foot, (3) welded capitals topped at apex by a simplified forge cross-potent, Santiago cross or three-prong pearl ranch crown, (4) single-wire open heraldic cartouche with scrolled open base (only this school uses \"thin open wire escutcheon contour\" or \"heraldic cartouche outline\", completely open white interior), (5) heraldic open anchor base or lower open pointed escutcheon bracket welded seamlessly beneath the letters.",
   GEOMETRICO:
-    "School GEOMETRICO designs pure architectural monoline typography: crisp clean angles and modern rhythm without flourishes: shared clean axis inside a thin open circular ring, single geometric crossing inside an open diamond contour, monumental monoline capitals with floating finial, intact capitals inside a symmetrical semicircular horseshoe arch, and an original architectural seal (chamfered U-cradle, open hexagonal collar, beveled datum bracket spanning evenly beneath all letters, or wide uniform geometric arc). Thin open linework only, never a solid plate or filled badge.",
+    "School GEOMETRICO channels minimalist compass-and-ruler Spanish livestock brands (calibración ortogonal y semicírculos verdaderos): constant bar weight, 45/60/90 degree joints, blunt flared wedge ends and true axial symmetry. Five orthogonal architectures: (1) modular shared ruler axis or horizontal square belt bar with blunt flared wedge terminals, (2) calibrated geometric tangency via concentric circular arcs or angled bridge with one clean decongested intersection, (3) compass-and-ruler capitals topped by a minimal forge cross-potent or geometric three-prong triple-disc ranch crown, (4) uniform semicircular open omega arch with horizontal square anvil feet and generous white air, (5) seamless weld onto an inverted anvil square collar, compass semicircle cradle or rectilinear open anchor.",
 };
 
-const PAIR_ARCHETYPE_LINES = `- ARQ_ASTA_COMPARTIDA: classic shared-axis monogram. Stylized capitals of noble proportion subtly joined through a natural serif, stem or diagonal axis bespoke to these letters, strictly left-to-right, intact letter anatomy, no distortion and no frame unless required by school.
-- ARQ_MONOGRAMA_ENLAZADO: classic linked monogram. Proportioned luxury equestrian-seal ligature with at most one single harmonic crossing tailored to these exact letters and generous open counters, intact letters, no pedestal.
-- ARQ_CORONA_GANADERA: monumental intact capitals (75% height) with the chosen small fine finial (20% height) floating with clean breathing room above (never glued to the letters or oversized), or clean pure version without finial if NONE.
-- ARQ_ARCO_FORJA: classic open horseshoe cradle. Intact clean capitals centered horizontally with generous breathing space inside one fine symmetrical open horseshoe arch, letters never bent, fused or twisted into the curve.
-- ARQ_SELLO_ANCLA: original forged anchor seal tailored to these exact initials and school. Invent a grounded, distinctive silhouette with clear breathing air beneath the horizontal monogram (such as a symmetrical forged spur yoke, stirrup collar, double-scroll bracket, chamfered geometric U-cradle, open lozenge/hexagon collar, continuous serif sweep, or wide single-stroke arc spanning evenly under all letters — never a tiny stubby curve under one letter, never a hollow boat, strictly horizontal and never stacked).`;
+const PAIR_ARCHETYPE_LINES = `- ARQ_ASTA_COMPARTIDA: unframed wrought-iron monogram united strictly left-to-right by a genuine shared vertical/diagonal stem (for compatible vertical/diagonal letters) OR a welded mid-height horizontal belt bar (for straight+curved pairs like M+S, P+S, R+S), flared anvil feet, wide open counters.
+- ARQ_MONOGRAMA_ENLAZADO: harmonic wrought-iron ligature united cleanly via continuous lower foot-to-tail forged bridge, sweeping spur-bridge, extended upper head-serif bridge, or clean outer mid-flank dorsal weld preserving every stroke intact (zero vertical rod bisecting S/C/O/G/Q, zero amputated leg of M/A/N/V).
+- ARQ_CORONA_GANADERA: tangentially welded capitals fused by shared stroke, belt bar or base weld, crowned centrally above by an open three-prong livestock crown with bold circular forged pearl tips (diameter 1.35x-1.65x bar weight, clean 10-14% gap above), or clean pure welded cipher if finial NONE, keeping crown/finial off any Ñ tilde.
+- ARQ_ARCO_FORJA: compact left-to-right capitals joined cleanly at base inside the school's symmetrical open outer arch or single-wire container (symmetrical open omega horseshoe forged arch with outward-flared feet in TRADICIONAL; open tall oval or high-shoulder horseshoe in MONOGRAMA; single-wire open heraldic cartouche with scrolled open base in HERALDICO; semicircular geometric open omega with square anvil feet in GEOMETRICO), keeping wide clean air around the capitals.
+- ARQ_SELLO_ANCLA: lower feet and curves of intact left-to-right capitals welded seamlessly (zero floating detachment) onto an upward-curving crescent moon cradle base with flared horn tips, vaquero stirrup, open spur yoke, two-prong open anchor, or inverted anvil square collar.`;
 
 const SINGLE_ARCHETYPE_LINES: Record<SchoolV3, string> = {
-  TRADICIONAL: `- ARQ_ASTA_COMPARTIDA: bold wrought-iron Roman letter integrated with a central forged anchor shaft, flared open forged feet and curved hook terminals (never a bare font letter).
-- ARQ_MONOGRAMA_ENLAZADO: forged Spanish ranch letter accented with a sweeping spur-tail flourish at base and welded bridle crossbar.
-- ARQ_CORONA_GANADERA: monumental wrought-iron letter with flared open feet beneath an open 3-point or 5-point cattle brand crown with small circular dots.
-- ARQ_ARCO_FORJA: forged letter centered cleanly inside an open omega wrought-iron arch with outward flared feet.
-- ARQ_SELLO_ANCLA: authentic ranch brand combining the intact letter with a forged stirrup collar, symmetrical spur yoke or wide single-stroke anchor cradle.`,
-  MONOGRAMA: `- ARQ_ASTA_COMPARTIDA: monumental editorial letter anchored to one forged vertical shaft with flared curved terminals.
-- ARQ_MONOGRAMA_ENLAZADO: luxury jewelry-seal letter joined to a sweeping forged ribbon loop and curved hook flourish.
-- ARQ_CORONA_GANADERA: editorial letter beneath a fine 3-point open cattle brand coronet with pearl tips at twenty percent height.
-- ARQ_ARCO_FORJA: intact editorial letter centered with generous air inside a vertical oval wrought-iron ring.
-- ARQ_SELLO_ANCLA: sculptural editorial seal pairing the letter with a sweeping continuous serif ribbon or open teardrop collar.`,
-  HERALDICO: `- ARQ_ASTA_COMPARTIDA: solemn lapidary letter centered inside an austere single-line open escutcheon contour with flared hook feet.
-- ARQ_MONOGRAMA_ENLAZADO: noble lapidary letter flanked by two symmetrical forged scrolls inside an open heraldic lozenge.
-- ARQ_CORONA_GANADERA: ceremonial lapidary letter beneath a fine 3-point or 5-point open ranch crown floating cleanly above.
-- ARQ_ARCO_FORJA: noble lapidary letter centered inside an open symmetrical omega arch with delicate heraldic cartouche outline.
-- ARQ_SELLO_ANCLA: lapidary seal pairing the letter with a stepped double-scroll cradle or symmetrical forged anchor collar underneath.`,
-  GEOMETRICO: `- ARQ_ASTA_COMPARTIDA: crisp architectural monoline letter crossed or bridged by a forged horizontal datum bar with beveled anvil ends (never a bare font letter).
-- ARQ_MONOGRAMA_ENLAZADO: monoline geometric letter anchored with a clean 45-degree chamfered yoke and forged spur-tail terminal.
-- ARQ_CORONA_GANADERA: monoline architectural letter beneath an angular 3-point open cattle brand crown with circular tips.
-- ARQ_ARCO_FORJA: intact monoline letter centered inside an open semicircular omega arch with outward flared feet.
-- ARQ_SELLO_ANCLA: architectural seal framing or cradling the letter with a chamfered geometric U-cradle or open hexagonal wrought-iron collar.`,
+  TRADICIONAL: `- ARQ_ASTA_COMPARTIDA: bold wrought-iron Roman letter whose upright stem extends upward 25-30% into a crisp spear-point finial with flared anvil feet (authentic cattle-brand iron, solitary letter).
+- ARQ_MONOGRAMA_ENLAZADO: forged Spanish ranch letter whose right leg or lower foot sweeps outward into a spur-hook terminal and lateral mid-height anvil belt wedge.
+- ARQ_CORONA_GANADERA: monumental wrought-iron letter with flared anvil feet beneath an open three-prong livestock crown with bold circular forged pearl tips (diameter 1.35x-1.65x bar weight).
+- ARQ_ARCO_FORJA: wrought-iron letter with omega horseshoe forged arms sprouting outward from its own lower feet or framing it cleanly with outward-flared feet.
+- ARQ_SELLO_ANCLA: lower feet welded seamlessly onto an upward-curving crescent moon cradle base with flared horn tips or extending centrally downward into a two-prong open anchor.`,
+  MONOGRAMA: `- ARQ_ASTA_COMPARTIDA: stately PRE equestrian letter anchored to an elongated upright spear shaft with flared forged terminals.
+- ARQ_MONOGRAMA_ENLAZADO: PRE stud letter curving seamlessly at foot into a sweeping spur-hook loop and elongated flared terminals.
+- ARQ_CORONA_GANADERA: stately stud letter beneath an open three-prong pearl livestock crown or open conopial diadem floating with clean breathing gap above.
+- ARQ_ARCO_FORJA: upright stud letter centered with generous air inside a slender open oval loop or high-shoulder open horseshoe with outward-flared feet.
+- ARQ_SELLO_ANCLA: lower feet welded seamlessly onto a stylized vaquero stirrup or open spur yoke symmetrical beneath.`,
+  HERALDICO: `- ARQ_ASTA_COMPARTIDA: solemn Spanish heraldic letter integrated with an upright central spear-point shaft and flared wrought-iron serif terminals.
+- ARQ_MONOGRAMA_ENLAZADO: rural heraldic letter accented with a clean single-wire scrolled spur volute at waist/foot preserving wide open counters.
+- ARQ_CORONA_GANADERA: ceremonial Spanish heraldic letter topped at apex by a simplified forged cross-potent, Santiago cross or three-prong pearl livestock crown.
+- ARQ_ARCO_FORJA: heraldic letter centered with ample negative space inside a single-wire open heraldic cartouche with scrolled open base.
+- ARQ_SELLO_ANCLA: heraldic letter welded seamlessly at base onto an open two-prong heraldic anchor or pointed open lower escutcheon bracket.`,
+  GEOMETRICO: `- ARQ_ASTA_COMPARTIDA: compass-and-ruler monoline letter crossed at waist by a horizontal square bar ending in a crisp leftward anvil cross-tick and blunt flared wedge ends.
+- ARQ_MONOGRAMA_ENLAZADO: architectural monoline letter accented with a calibrated 45-degree spur wedge and clean circular curve precision.
+- ARQ_CORONA_GANADERA: architectural monoline letter beneath a clean orthogonal cross-potent apex or geometric three-prong triple-disc livestock crown.
+- ARQ_ARCO_FORJA: monoline compass-built letter centered with clean breathing air inside a semicircular open omega arch with square anvil feet.
+- ARQ_SELLO_ANCLA: monoline letter welded seamlessly onto an inverted anvil square base, compass semicircle cradle or rectilinear open two-prong anchor.`,
 };
 
 const SINGLE_SCHOOL_DIRECTIONS: Record<SchoolV3, string> = {
@@ -195,7 +197,7 @@ const COMPOSITION_HARD_BANS = [...SOLID_COMPOSITION_BANS, "sports logo", "sans-s
 const FORBIDDEN_COMPOSITION_PATTERN = new RegExp(`\\b(?:${COMPOSITION_HARD_BANS.map(escapeRegex).join("|")})\\b`, "i");
 
 const GEOMETRY_SIGNAL_PATTERN =
-  /\b(?:stem|bar|crossbar|beam|spine|curve|arch|horseshoe|crescent|cradle|handle|bowl|counter|terminal|serif|ligature|axis|weld|welded|interlock|intertwined|woven|thread|crossing|apex|mirror|reflected|diagonal|stepped|ring|rhombus|diamond|lozenge|hexagon|octagon|scroll|escutcheon|cartouche|border|outline|crown|coronet|finial|spur|anchor|cross|stroke|fillet|proportion|bracket|yoke|stirrup|collar|bevel|chamfer|chevron|brace|bridge|flourish)\b/i;
+  /\b(?:stem|bar|belt|bar|crossbar|beam|spine|curve|arch|horseshoe|crescent|cradle|handle|bowl|counter|terminal|serif|ligature|axis|weld|welded|interlock|intertwined|woven|thread|crossing|apex|mirror|reflected|diagonal|stepped|ring|rhombus|diamond|lozenge|hexagon|octagon|scroll|escutcheon|cartouche|border|outline|crown|coronet|finial|spur|anchor|cross|stroke|fillet|proportion|bracket|yoke|stirrup|collar|bevel|chamfer|chevron|brace|bridge|flourish|wedge|spear|lance|flank|hook|tick|diadem)\b/i;
 
 const STROKE_CHARACTER_SPECS: Record<ForgeSessionRequest["strokeCharacter"], string> = {
   FINO: "slender refined uniform iron line weight suitable for engraving and signet jewelry",
@@ -218,12 +220,12 @@ function directorSystem(school: SchoolV3, hasReference = false, single = false):
 Answer with one strict JSON object: {"anatomyBrief":"...","prompts":[{"archetype":"...","weldBlueprint":"...","fabricationCheck":"...","clientReasonEs":"...","prompt":"..."}]}
 anatomyBrief: one or two sentences analysing the exact anatomy of ${single ? "the single requested capital (its stems, curves, diagonals and natural proportions)" : "the requested initials (vertical stems, open curves, diagonals and clean horizontal spacing)"} and how the client profile, use case, school, architecture, finial, stroke character and workshop note shape the forged piece.
 Return exactly five prompts, one per archetype, each used once: ${V3_ARCHETYPES.join(", ")}.
-Each prompt is 28 to 48 English words. Open every prompt with the given style anchor, then spend twenty to thirty words exclusively on ${single ? "authentic forged ironwork features integrating that intact capital (flared open forged feet, curved hook terminals, forged spur-tail flourish, open omega arch, central anchor shaft or noble finial)" : "the welded structural architecture, authentic wrought-iron character (uniform monoline wrought-iron bar with hand-forged crisp edges, flared open feet, curved hook terminals, omega arches, or spur-tail flourishes) and letter hierarchy"}.
-Five proposals must be five radically different ${single ? "authentic Spanish branding iron silhouettes — never bare naked typography and never two similar plain letters" : "bespoke wrought-iron brand compositions — never plain separated computer fonts and never five copies of one layout"}:
+Each prompt is 28 to 48 English words. RECRAFT V4 PURE POSITIVE GRAMMAR RULE: Recraft V4 has no negative prompt channel, so every word inside prompts[i].prompt activates its visual motif; author each prompt string using ONLY positive spatial and wrought-iron construction nouns/adjectives (${RECRAFT_V4_POSITIVE_VOCABULARY.monolineBar.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.forgedTerminals.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.weldedJoints.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.openCountersLtr.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.spanishAttributes.join(", ")}) and NEVER write negating trigger words like "no", "not", "without", "never", "zero", "avoid", or "none" inside prompts[i].prompt (except if fallback canon rules require a specific crown check).
+Open every prompt with pure bichromatic flat solid black #000000 on pure #FFFFFF white background and uniform wrought-iron bar weight (matching the given style anchor), then dedicate twenty to thirty words exclusively to ${single ? "authentic forged ironwork features integrating that solitary upright uppercase letter cleanly" : "exact blacksmith weld geometry between the requested letters, reading left to right with wide open counters and ample crisp negative space"}.
+Five proposals must be five radically different orthogonal architectures — mutually exclusive layouts with zero cloned compositions:
 ${single ? SINGLE_ARCHETYPE_LINES[school] : PAIR_ARCHETYPE_LINES}
 ${single ? SINGLE_SCHOOL_DIRECTIONS[school] : SCHOOL_DIRECTIONS[school]}
-The school direction guides the ironwork finish while keeping each archetype distinct and authentic to Spanish ranching tradition.
-SACRED LETTER ANATOMY AND ONE ELEGANT GESTURE: study the exact shapes of the requested letters in anatomyBrief (diagonals, stems, loops, openings) and craft five genuinely original, letter-specific blacksmith architectures instead of cold sterile minimalist typography. Every capital must always preserve its unmistakable silhouette without distorting, twisting, coiling or amputating any letter stem — give the mark ranch character through authentic welded joints, flared open forged feet, curved hook terminals, forged spur-tail flourishes, open omega arches with flared feet, and central anchor shafts with generous white breathing space.
+SACRED LETTER ANATOMY AND ONE ELEGANT GESTURE: follow the exact letter-family joinery in Letter forge directive below. Preserve every stem and open curve of every letter intact — never slice a stemless curved letter (C, G, O, Q, S) with a vertical rod, never amputate a leg of M, A, N, R or V, and replace plain computer fonts with flared anvil feet, continuous forged bridges, mid-height welded horizontal belt bars, tangential dorsal welds, open omega horseshoe arches with outward-flared feet, or seamless bottom crescent/stirrup welds.
 VETO ON RUNIC, FORKED OR VERTICAL STACKING: no forked tips, no split Y-shaped serifs, no runic/tribal spikes, no distorted or amputated letterforms, no vertical stacking, no inverted anchor hooks.
 ${single ? "FORBIDDEN COMPOSITION: drawing the capital twice, doubling it into a repeated or mirrored glyph, or seating it on top of a solid pedestal. The mark holds one single intact glyph. Never a solid filled shield, heavy badge, esports logo, modern crest, spiky crown, king crown or battlements." : "FORBIDDEN COMPOSITION: letters stacked vertically or distorted into weird hooks, or repeated plain baseline pedestals. Never place adjacent capitals over a repeated heavy baseline. Never a solid filled shield, heavy badge, esports logo, modern crest, spiky crown, king crown or battlements."}
 weldBlueprint: the clean structural arrangement in one Spanish sentence, for example ${single ? "inicial única de anatomía intacta centrada con aire en su herradura simétrica o sobre media luna ascendente" : "iniciales intactas unidas por una serifa natural, ligadura de sello ecuestre con un único cruce, o centradas con respiro dentro de una herradura clásica"}.
@@ -388,6 +390,7 @@ Finial: ${request.finial}
 Stroke character: ${request.strokeCharacter} (${STROKE_CHARACTER_SPECS[request.strokeCharacter]})
 ${note}
 Anatomy seed: ${anatomyFromLetters(request.initials)}
+Letter forge directive: ${buildInitialsForgeDirective(request.initials)}
 Canon brief: ${canonBrief(request.profile)}
 Fabrication target: ${USE_CASE_FABRICATION[request.useCase]}
 Open every prompt with this anchor, initials inside the quotes: ${styleAnchor(request.initials, request.school)}

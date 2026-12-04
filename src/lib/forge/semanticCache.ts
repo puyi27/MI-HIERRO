@@ -3,7 +3,7 @@ import { z } from "zod";
 import { redisRestConfig } from "@/lib/redis/config";
 import { V3_ARCHETYPES, forgeScoresSchema, type ForgeSessionRequest } from "@/types/forgeV3";
 
-export const SEMANTIC_CACHE_VERSION = 1;
+export const SEMANTIC_CACHE_VERSION = 2;
 export const SEMANTIC_CACHE_TTL_SECONDS = 604800;
 
 const CACHE_PREFIX = "forge:semantic:";

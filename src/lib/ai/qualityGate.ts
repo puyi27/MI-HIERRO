@@ -197,12 +197,19 @@ export async function auditRasterPhaseA(png: Buffer, options: PhaseAOptions): Pr
     }
   }
 
-  const strokeSamples = Array.from(maxByComponent).filter((value) => value > 0);
+  const structuralFloor = Math.max(12, Math.round(inkPixels * 0.02));
+  const structuralSamples = Array.from(maxByComponent).filter(
+    (value, idx) => value > 0 && (sizes[idx] ?? 0) >= structuralFloor,
+  );
+  const allPositiveSamples = Array.from(maxByComponent).filter((value) => value > 0);
+  const strokeSamples = structuralSamples.length > 0 ? structuralSamples : allPositiveSamples;
   const meanStroke = strokeSamples.length > 0 ? strokeSamples.reduce((sum, value) => sum + value, 0) / strokeSamples.length : 0;
   const minStroke = strokeSamples.length > 0 ? Math.min(...strokeSamples) : 0;
   const maxStroke = strokeSamples.length > 0 ? Math.max(...strokeSamples) : 0;
   const strokeRatio = (meanStroke * 2) / size;
   const strokeVariance = minStroke > 0 ? maxStroke / minStroke : strokeSamples.length > 0 ? FORGEABILITY_THRESHOLDS.maxStrokeVariance + 1 : 0;
+  const effectiveMaxVariance =
+    strokeSamples.length > 1 ? Math.max(FORGEABILITY_THRESHOLDS.maxStrokeVariance, 2.4) : FORGEABILITY_THRESHOLDS.maxStrokeVariance;
 
   const bbox = { left, top, right, bottom };
   const bboxMarginRatio = inkPixels > 0 ? Math.min(left, top, size - 1 - right, size - 1 - bottom) / size : 0;
@@ -217,7 +224,7 @@ export async function auditRasterPhaseA(png: Buffer, options: PhaseAOptions): Pr
   }
   if (strokeRatio < FORGEABILITY_THRESHOLDS.minStrokeRatio) reasons.push("trazo por debajo del mínimo forjable");
   if (strokeRatio > FORGEABILITY_THRESHOLDS.maxStrokeRatio) reasons.push("trazo por encima del máximo forjable");
-  if (strokeVariance > FORGEABILITY_THRESHOLDS.maxStrokeVariance) reasons.push("grosor desigual entre componentes");
+  if (strokeVariance > effectiveMaxVariance) reasons.push("grosor desigual entre componentes");
   if (bboxMarginRatio < FORGEABILITY_THRESHOLDS.minCanvasMarginRatio) reasons.push("margen blanco insuficiente");
 
   const thicknessScore =
@@ -612,14 +619,14 @@ leftToRight only records reading order and initialsMatch only records your OCR c
 Mark animalFree false only for an illustrated animal, bull head, horns, bullfighter or mascot.
 Mark threeDFree false or flatBlackOnWhite false for colour, bevel, gradient, shadow, texture, grid, metallic sheen or photorealism instead of flat solid black ink on white.
 Mark logoFree false when the image reads as a sports or esports logo, modern brand logo, solid filled shield, heavy badge, modern crest, metallic emblem or mascot. A thin single-line open heraldic escutcheon contour with ample white space around a welded monogram is acceptable thin forged linework, not a solid shield.
-Mark legible false only when the mark is a completely corrupted scribble that cannot be read as letterforms at all.
+Mark legible false whenever the mark is a corrupted scribble, when any letter suffers amputated or missing limbs (e.g. a broken leg on M, A, V or R), or when a stemless curved letter (C, G, O, Q, S) is sliced vertically by a forced straight rod breaking its continuous curve.
 Mark letterDuplicationFree false only when the mark shows the requested capital a second time or draws an invented extra letter inside the piece. An open structural arch and the archetype's own bottom base never duplicate the letter.
 Mark finialContradiction true only when a different and forbidden finial replaces the one the client chose: a crown or coronet where a cross was requested, a cross where a crown was requested, or any invented crown or cross above the mark where no finial was requested. An open structural arch and the archetype's own bottom base are never an invented finial. Mark it false for everything else, including every absence.
 Mark finialCorrect false only when the chosen finial is simply absent: a plain monogram, a shared-stem mark or an open arch without the requested cross is a soft note and never a contradiction.
 Mark muralCrownFree false for a mural or crenellated crown, castle battlements, turrets, a notched or toothed bar, a comb-like rampart or any unrequested closed crown band. Never flag a small open curved three-prong ranch coronet with round balls as a mural crown.
 Mark brokenFrameFree false only for a closed deformed shield or a broken, asymmetric frame that the client never requested. A symmetric open forged arch curve, a crescent or an intentional bottom anchor base is never a broken frame.
-Mark crownCanonical false when the crown has spiky points, battlements, a king crown or floating spikes instead of three thin prongs with small round ball finials; mark it true when no crown is present.
-Mark forgeWelded false when the letters are loose modern sans-serif lettering without welded forged junctions instead of one continuous wrought-iron mark.
+Mark crownCanonical false when the crown has spiky points, battlements, a king crown, floating spikes or missing spherical pearl tips instead of an open three-prong livestock crown with visible circular forged pearl tips; mark it true when no crown is present.
+Mark forgeWelded false whenever the letters sit separately like plain typed serif or sans-serif text side by side with no physical shared stem, belt bar, lower forged bridge, dorsal tangent weld or enclosing forged frame, OR when a crescent/anchor base floats disconnectedly like a detached underline rather than welding seamlessly onto the letter feet.
 Mark finialMatches false when the requested finial is simply missing: that is a soft note, never a rejection.
 Never reject an image for a missing finial, extra ornament, lettering beyond the requested initials, an open arch, a crescent, an anchor base or an unclear ligature: describe it in reason instead.`;
 }

@@ -157,20 +157,30 @@ interface SlotGate {
   score: number;
   severe: boolean;
   borderlineOnly: boolean;
+  unwelded: boolean;
   rescued: boolean;
   reasons: string[];
 }
 
 function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: SchoolV3): string {
   const summary = gate?.reasons.join(" ").toLowerCase() ?? "";
-  const extra: string[] = ["Simplified solid monoline silhouette, one welded piece, wider breathable gaps."];
+  const extra: string[] = [
+    "Flat pure black #000000 monoline hand-forged wrought-iron piece on pure #FFFFFF white background, uniform bar weight, wide open counters, ample crisp negative space.",
+  ];
+  if (gate?.unwelded || summary.includes("unwelded") || summary.includes("separate") || summary.includes("typography")) {
+    extra.push(
+      "Letters reading left to right with intact silhouettes united by a welded mid-height horizontal belt bar, continuous lower forged bridge, shared diagonal bar, or seamless crescent weld, flared anvil feet.",
+    );
+  }
   if (
     summary.includes("mural") ||
     summary.includes("battlement") ||
     summary.includes("crown") ||
     summary.includes("finial")
   ) {
-    extra.push("Strictly no battlements, no castle turrets, no mural crown.");
+    extra.push(
+      "Centered open three-prong Spanish livestock crown with bold circular forged pearl tips cleanly separated above.",
+    );
   }
   if (
     summary.includes("logo") ||
@@ -181,8 +191,8 @@ function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: 
   ) {
     extra.push(
       school === "GEOMETRICO"
-        ? "Thin uniform architectural monoline linework only on pure white, open white interior, no solid filled badge."
-        : "Thin uniform black forged linework only on pure white, open white interior, no solid filled shield.",
+        ? "Minimalist geometric Spanish forged iron built with compass-and-ruler precision, open semicircular omega arch with square anvil feet, generous clean white interior."
+        : "Slender single-wire open heraldic cartouche with scrolled open base framing the welded capitals with ample white interior clearance.",
     );
   }
   return `${basePrompt} ${extra.join(" ")}`;
@@ -409,7 +419,7 @@ async function runForgeSession(
     });
     const verdictBySlot = new Map<
       number,
-      { criticalPass: boolean; failedFlags: string[]; score: number; reasons: string[] }
+      { criticalPass: boolean; failedFlags: string[]; unwelded: boolean; score: number; reasons: string[] }
     >();
     phaseB?.items.forEach((item) => {
       const slot = slots[item.index];
@@ -417,6 +427,7 @@ async function runForgeSession(
       verdictBySlot.set(slot, {
         criticalPass: item.criticalPass,
         failedFlags: item.failedFlags,
+        unwelded: item.softFlags.includes("unwelded"),
         score: item.score,
         reasons: item.passed ? item.reasons : [...item.failedFlags, ...item.softFlags, ...item.reasons],
       });
@@ -435,6 +446,7 @@ async function runForgeSession(
         score: verdict?.score ?? audit.forgeabilityIndex,
         severe,
         borderlineOnly,
+        unwelded: verdict?.unwelded ?? false,
         rescued: false,
         reasons: [...audit.phaseA.reasons, ...(verdict?.reasons ?? [])],
       });
@@ -450,21 +462,34 @@ async function runForgeSession(
   let passedCount = countPassed(gates);
   await emit(forgeEventSchema.parse({ type: "auditing", jobId, at: now(), passed: passedCount, total: 5 }));
 
-  const failedSlots = [...gates.entries()].filter(([, gate]) => !gate.passed).map(([slot]) => slot);
+  const multiInitial = [...request.initials].length > 1;
+  const retrySlots = [...gates.entries()]
+    .filter(([slot, gate]) => {
+      if (!gate.passed) return true;
+      if (!multiInitial || !gate.unwelded) return false;
+      const archetype = direction.prompts[slot]?.archetype;
+      return (
+        archetype === "ARQ_ASTA_COMPARTIDA" ||
+        archetype === "ARQ_MONOGRAMA_ENLAZADO" ||
+        archetype === "ARQ_ARCO_FORJA" ||
+        archetype === "ARQ_SELLO_ANCLA"
+      );
+    })
+    .map(([slot]) => slot);
   let retries = 0;
   let retryMs = 0;
   const withinRetryBudget = passedCount === 0 || now() - startedAt < RETRY_TIME_BUDGET_MS;
-  if (failedSlots.length > 0 && withinRetryBudget) {
+  if (retrySlots.length > 0 && withinRetryBudget) {
     const retryStartedAt = now();
-    retries = failedSlots.length;
-    for (let index = 0; index < failedSlots.length; index += 1) {
-      const slot = failedSlots[index];
+    retries = retrySlots.length;
+    for (let index = 0; index < retrySlots.length; index += 1) {
+      const slot = retrySlots[index];
       await emit(
         forgeEventSchema.parse({ type: "retrying", jobId, at: now(), slot, attempt: 1 }),
-        index === failedSlots.length - 1,
+        index === retrySlots.length - 1,
       );
     }
-    const retryPrompts = failedSlots.map((slot) => ({
+    const retryPrompts = retrySlots.map((slot) => ({
       archetype: direction.prompts[slot]?.archetype ?? direction.prompts[0].archetype,
       prompt: retryPromptFor(
         direction.prompts[slot]?.prompt ?? direction.prompts[0].prompt,
@@ -476,21 +501,24 @@ async function runForgeSession(
     generated += retried.length;
     const retriedBySlot = new Map<number, Buffer>();
     retried.forEach((raster, index) => {
-      const slot = failedSlots[index];
+      const slot = retrySlots[index];
       if (slot === undefined) return;
       retriedBySlot.set(slot, raster.png);
     });
     const retriedGates = retriedBySlot.size > 0 ? await evaluate(retriedBySlot) : new Map<number, SlotGate>();
-    for (const slot of failedSlots) {
+    for (const slot of retrySlots) {
       const previous = gates.get(slot);
       const next = retriedGates.get(slot);
       const retriedPng = retriedBySlot.get(slot);
       if (!previous || !next || !retriedPng) continue;
       if (next.passed) {
-        gates.set(slot, next);
-        rasterBySlot.set(slot, retriedPng);
+        if (!previous.passed || !next.unwelded || next.score >= previous.score) {
+          gates.set(slot, next);
+          rasterBySlot.set(slot, retriedPng);
+        }
         continue;
       }
+      if (previous.passed) continue;
       const rescourable = [previous, next].filter(
         (gate) => gate.phaseAPassed && !gate.severe && gate.borderlineOnly,
       );
@@ -542,8 +570,12 @@ async function runForgeSession(
     }),
   );
   const postMs = now() - postStartedAt;
+  const droppedSlots = [...gates.entries()]
+    .filter(([, gate]) => !gate.passed)
+    .map(([slot, gate]) => `s${slot}(${gate.reasons.slice(0, 2).join("|") || "gate"})`)
+    .join(",");
   console.info(
-    `[forge-session] job=${jobId} status=COMPLETED directorMs=${directorMs} recraftMs=${recraftMs} gateMs=${gateMs} retryMs=${retryMs} postMs=${postMs} totalMs=${now() - startedAt}`,
+    `[forge-session] job=${jobId} status=COMPLETED approved=${approved.length}/5 directorMs=${directorMs} recraftMs=${recraftMs} gateMs=${gateMs} retryMs=${retryMs} postMs=${postMs} totalMs=${now() - startedAt}${droppedSlots ? ` dropped=${droppedSlots}` : ""}`,
   );
 
   for (let ready = 1; ready <= approved.length; ready += 1) {

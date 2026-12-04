@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANATOMY_FAMILIES,
   CANON_DIRECTIVES,
   CANON_ES_EN,
   CANON_PROMPT_BANS,
   FORGEABILITY_THRESHOLDS,
+  RECRAFT_V4_POSITIVE_VOCABULARY,
   TAURINE_FINIALS,
   TAURINE_PROFILE_NUANCES,
   TAURINE_STRUCTURES,
+  UNIFIED_MULTIUSE_THRESHOLDS,
+  buildInitialsForgeDirective,
   clearanceForUseCase,
+  describeInitialsAnatomy,
   frameAllowedFor,
   resolveFinial,
   structureForArchetype,
@@ -127,5 +132,38 @@ describe("saneador de indicaciones al maestro", () => {
     expect(result.note).toContain("corona ganadera de tres puntas");
     expect(result.hints).toContain("minimal three-prong Spanish ranch crown with ball finials");
     expect(result.hints).toContain("flat two-colour ink");
+  });
+});
+
+describe("matriz morfológica de 27 letras y perfil unificado multiuso", () => {
+  it("cubre las 27 letras españolas A-Z y Ñ sin duplicados ni omisiones", () => {
+    const all = Object.values(ANATOMY_FAMILIES).flat();
+    expect(all).toHaveLength(27);
+    expect(new Set(all).size).toBe(27);
+    expect(all).toContain("Ñ");
+    expect(ANATOMY_FAMILIES.stemlessCurved).toEqual(["C", "G", "O", "Q", "S"]);
+  });
+
+  it("resuelve parejas mixtas como MS sin atravesar S con palo recto y conserva Ñ y tríos", () => {
+    const msDirective = buildInitialsForgeDirective("MS");
+    expect(msDirective).toContain("Mixed straight/diagonal (M) + stemless curve (S)");
+    expect(msDirective).toContain("zero vertical column slicing through S");
+    expect(msDirective).toContain("welded mid-height horizontal belt bar");
+
+    const msSpanish = describeInitialsAnatomy("MS");
+    expect(msSpanish).toContain("curvas continuas sin asta (S)");
+    expect(msSpanish).toContain("prohibido atravesarlas con palos verticales");
+
+    const enhe = buildInitialsForgeDirective("ÑR");
+    expect(enhe).toContain('Contains "Ñ"');
+    expect(enhe).toContain("outer container or lower base");
+
+    const trio = buildInitialsForgeDirective("JGA");
+    expect(trio).toContain("Three-letter trio");
+    expect(trio).toContain("1.35:1 to 1.55:1");
+
+    expect(UNIFIED_MULTIUSE_THRESHOLDS.unifiedOptimalStrokeRatio).toBe(0.07);
+    expect(UNIFIED_MULTIUSE_THRESHOLDS.forjaMinClearanceMultiplier).toBe(1.8);
+    expect(RECRAFT_V4_POSITIVE_VOCABULARY.spanishAttributes.length).toBeGreaterThanOrEqual(5);
   });
 });

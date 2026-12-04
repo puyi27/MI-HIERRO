@@ -8,6 +8,7 @@ const gateState = vi.hoisted(() => ({
   batches: [] as number[],
   retryPasses: true,
   borderline: false,
+  unweldedSlot0: false,
 }));
 
 vi.mock("@/lib/ai/qualityGate", () => ({
@@ -28,6 +29,19 @@ vi.mock("@/lib/ai/qualityGate", () => ({
     gateState.batches.push(input.images.length);
     const firstPass = gateState.batches.length === 1;
     const items = input.images.map((_, index) => {
+      if (gateState.unweldedSlot0) {
+        const unwelded = firstPass && index === 0;
+        return {
+          index,
+          passed: true,
+          criticalPass: true,
+          initialsReadable: true,
+          score: unwelded ? 85 : 95,
+          failedFlags: [],
+          softFlags: unwelded ? ["unwelded"] : [],
+          reasons: unwelded ? ["plain separate text"] : [],
+        };
+      }
       const passed = firstPass ? index !== 2 : gateState.retryPasses;
       return {
         index,
@@ -114,6 +128,7 @@ beforeEach(() => {
   gateState.batches = [];
   gateState.retryPasses = true;
   gateState.borderline = false;
+  gateState.unweldedSlot0 = false;
   process.env.RECRAFT_STYLE_V4_TRADICIONAL = "style-test";
   process.env.RECRAFT_API_KEY = "test-key";
 });
@@ -170,5 +185,24 @@ describe("reintento selectivo del Quality Gate", () => {
     expect(crowned.archetypeLabel).toBe("Hierro con cruz tradicional");
     expect(crowned.clientReasonEs).toContain("con la cruz arriba");
     expect(crowned.clientReasonEs).not.toContain("con la corona arriba");
+  });
+
+  it("reintenta un slot unwelded con gramática positiva V4 sin perder la lámina", async () => {
+    gateState.unweldedSlot0 = true;
+    const { events, fetchMock } = await runSession({ ...validBody, initials: "MS" });
+    const retries = events.filter((event) => event.type === "retrying");
+    const completed = events.at(-1);
+
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(gateState.batches).toEqual([5, 1]);
+    expect(retries).toHaveLength(1);
+    expect(retries[0].slot).toBe(0);
+    expect(completed.type).toBe("completed");
+    expect(completed.proposals).toHaveLength(5);
+    const retryCall = fetchMock.mock.calls[5] as unknown[] | undefined;
+    const retryInit = retryCall?.[1] as { body?: unknown } | undefined;
+    const retryBodySent = JSON.parse(String(retryInit?.body ?? "{}")) as { prompt?: string };
+    expect(retryBodySent.prompt).toContain("welded mid-height horizontal belt bar");
+    expect(retryBodySent.prompt).not.toMatch(/\bno battlement|\bstrictly no|\bnever separate/i);
   });
 });
