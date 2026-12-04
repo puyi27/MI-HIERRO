@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { redisRestConfig } from "@/lib/redis/config";
 import { V3_ARCHETYPES, forgeScoresSchema, type ForgeSessionRequest } from "@/types/forgeV3";
 
 export const SEMANTIC_CACHE_VERSION = 1;
@@ -37,10 +38,8 @@ const globalCacheStore = globalThis as unknown as { __miHierroSemanticCache?: Ma
 const memoryCache = globalCacheStore.__miHierroSemanticCache ?? new Map<string, MemoryEntry>();
 globalCacheStore.__miHierroSemanticCache = memoryCache;
 
-function redisConfig(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+function redisConfig() {
+  return redisRestConfig();
 }
 
 async function redisCommand(args: ReadonlyArray<string>): Promise<unknown> {

@@ -1,3 +1,5 @@
+import { redisRestConfig } from "@/lib/redis/config";
+
 export interface RateLimitResult {
   success: boolean;
   remaining: number;
@@ -102,11 +104,10 @@ async function upstashPeek(
 }
 
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
+  const redis = redisRestConfig();
+  if (redis) {
     try {
-      return await upstashLimit(`mi-hierro:${key}`, limit, windowSeconds, url, token);
+      return await upstashLimit(`mi-hierro:${key}`, limit, windowSeconds, redis.url, redis.token);
     } catch {
       return memoryLimit(key, limit, windowSeconds);
     }
@@ -159,11 +160,10 @@ export async function releaseFreeAiGeneration(request: Request, now = new Date()
     memory.count = Math.max(0, memory.count - 1);
     if (memory.count === 0) counters.delete(key);
   }
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return;
+  const redis = redisRestConfig();
+  if (!redis) return;
   try {
-    await upstashRelease(`mi-hierro:${key}`, url, token);
+    await upstashRelease(`mi-hierro:${key}`, redis.url, redis.token);
   } catch {
     return;
   }
@@ -172,11 +172,10 @@ export async function releaseFreeAiGeneration(request: Request, now = new Date()
 export async function peekFreeAiGeneration(request: Request, now = new Date()): Promise<RateLimitResult> {
   const key = freeAiDailyKey(request, now);
   const windowSeconds = secondsUntilUtcMidnight(now);
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
+  const redis = redisRestConfig();
+  if (redis) {
     try {
-      return await upstashPeek(`mi-hierro:${key}`, FREE_AI_DAILY_LIMIT, windowSeconds, url, token);
+      return await upstashPeek(`mi-hierro:${key}`, FREE_AI_DAILY_LIMIT, windowSeconds, redis.url, redis.token);
     } catch {
       return memoryPeek(key, FREE_AI_DAILY_LIMIT, windowSeconds);
     }

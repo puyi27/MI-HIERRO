@@ -1,4 +1,5 @@
 import { forgeJobContextSchema, forgeJobSnapshotSchema, type ForgeJobContextV3, type ForgeJobSnapshot } from "@/types/forgeV3";
+import { redisRestConfig } from "@/lib/redis/config";
 
 const JOB_TTL_SECONDS = 600;
 const RENDER_TTL_SECONDS = 600;
@@ -27,10 +28,8 @@ const memoryJobs = forgeStore.jobs;
 const memoryRenders = forgeStore.renders;
 const memoryContexts = forgeStore.contexts;
 
-function redisConfig(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+function redisConfig() {
+  return redisRestConfig();
 }
 
 function pruneMemory(): void {

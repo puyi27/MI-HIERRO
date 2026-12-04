@@ -10,6 +10,8 @@ delete process.env.STRIPE_SECRET_KEY;
 delete process.env.RESEND_API_KEY;
 delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
+delete process.env.KV_REST_API_URL;
+delete process.env.KV_REST_API_TOKEN;
 delete process.env.ADMIN_PASSWORD;
 delete process.env.DOWNLOAD_TOKEN_SECRET;
 delete process.env.VERCEL;

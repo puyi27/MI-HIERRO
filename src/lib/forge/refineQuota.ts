@@ -1,3 +1,5 @@
+import { redisRestConfig } from "@/lib/redis/config";
+
 export const REFINE_QUOTA_LIMIT = 1;
 export const REFINE_QUOTA_WINDOW_SECONDS = 86400;
 
@@ -17,10 +19,8 @@ const globalQuotaStore = globalThis as unknown as { __miHierroRefineQuota?: Map<
 const counters = globalQuotaStore.__miHierroRefineQuota ?? new Map<string, MemoryCounter>();
 globalQuotaStore.__miHierroRefineQuota = counters;
 
-function redisConfig(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+function redisConfig() {
+  return redisRestConfig();
 }
 
 function quotaKey(jobId: string): string {

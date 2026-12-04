@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { redisRestConfig } from "@/lib/redis/config";
 import { getStore, usesDatabase } from "@/lib/store";
 import { isServerlessRuntime } from "@/lib/runtime";
 import { isAdminConfigured } from "@/lib/security/admin";
@@ -59,10 +60,7 @@ export async function GET() {
         gemini: configured("GEMINI_API_KEY") ? "live" : "fallback",
         stripe: stripeLive ? "live" : "simulation",
         resend: configured("RESEND_API_KEY") ? "live" : "log",
-        redis:
-          configured("UPSTASH_REDIS_REST_URL") && configured("UPSTASH_REDIS_REST_TOKEN")
-            ? "live"
-            : "memory",
+        redis: redisRestConfig() ? "live" : "memory",
         downloadTokens: configured("DOWNLOAD_TOKEN_SECRET") ? "configured" : "local-fallback",
         admin: isAdminConfigured() ? "configured" : isServerlessRuntime() ? "missing" : "local-fallback",
       },
