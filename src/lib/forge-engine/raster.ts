@@ -7,7 +7,11 @@ export interface PreviewOptions {
   width?: number;
   format?: "png" | "webp";
   backdrop?: PreviewTexture;
+  flatInk?: boolean;
 }
+
+const FLAT_INK = "#141210";
+const EDITORIAL_PAPER = "#F6F2EA";
 
 interface RgbColor {
   r: number;
@@ -243,6 +247,53 @@ function hexToRgb(hex: string): RgbColor {
   };
 }
 
+function tintAlphaBuffer(alphaSource: Buffer, width: number, height: number, rgb: RgbColor): Buffer {
+  const out = Buffer.alloc(width * height * 4);
+  for (let idx = 0; idx < alphaSource.length; idx += 4) {
+    const alpha = alphaSource[idx + 3];
+    if (alpha === 0) continue;
+    out[idx] = rgb.r;
+    out[idx + 1] = rgb.g;
+    out[idx + 2] = rgb.b;
+    out[idx + 3] = alpha;
+  }
+  return out;
+}
+
+async function renderFlatInkMask(
+  alpha: Buffer,
+  width: number,
+  height: number,
+  canvas: number,
+  format: "png" | "webp",
+): Promise<Buffer> {
+  const ink = hexToRgb(FLAT_INK);
+  const paper = hexToRgb(EDITORIAL_PAPER);
+  const inkPng = await sharp(tintAlphaBuffer(alpha, width, height, ink), {
+    raw: { width, height, channels: 4 },
+  })
+    .png()
+    .toBuffer();
+  const overlay = Buffer.from(watermarkSvg(canvas, canvas, true));
+  const composed = sharp({
+    create: {
+      width: canvas,
+      height: canvas,
+      channels: 4,
+      background: { r: paper.r, g: paper.g, b: paper.b, alpha: 1 },
+    },
+  }).composite([
+    { input: inkPng, top: Math.round((canvas - height) / 2), left: Math.round((canvas - width) / 2) },
+    { input: overlay, top: 0, left: 0 },
+  ]);
+
+  if (format === "webp") {
+    return composed.webp({ quality: 88 }).toBuffer();
+  }
+
+  return composed.png().toBuffer();
+}
+
 function colorizeAlphaBuffer(
   alphaSource: Buffer,
   width: number,
@@ -326,6 +377,7 @@ export async function renderMaskPreview(maskPng: Buffer, options: PreviewOptions
 
   const rw = resized.info.width;
   const rh = resized.info.height;
+  if (options.flatInk) return renderFlatInkMask(resized.data, rw, rh, width, format);
   const { main, bevel, shadow } = colorizeAlphaBuffer(resized.data, rw, rh, finish);
 
   const shadowPng = await sharp(shadow, { raw: { width: rw, height: rh, channels: 4 } })
@@ -363,6 +415,19 @@ export async function renderMaskPreview(maskPng: Buffer, options: PreviewOptions
   }
 
   return composed.png().toBuffer();
+}
+
+export async function renderBrandSignature(label: string, options: { width: number; ink: string }): Promise<Buffer> {
+  const { pathData, width } = textToPath(label, "cinzel", { size: 150, tracking: 0.18 });
+  const canvasWidth = Math.ceil(width) + 80;
+  const canvasHeight = 300;
+  const scene = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasWidth}" height="${canvasHeight}" viewBox="0 0 ${canvasWidth} ${canvasHeight}"><g transform="translate(40 230)"><path d="${pathData}" fill="${options.ink}"/></g></svg>`;
+  const rendered = await sharp(Buffer.from(scene), { density: 300 }).png().toBuffer();
+  return sharp(rendered)
+    .trim({ threshold: 1 })
+    .resize({ width: Math.max(1, Math.round(options.width)), fit: "inside" })
+    .png()
+    .toBuffer();
 }
 
 export async function renderHighResolutionPng(masterSvg: string, size = 2400): Promise<Buffer> {

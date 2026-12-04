@@ -7,6 +7,7 @@ import {
   type ForgeStyle,
   type GenerateRequest,
   type InitialsCombination,
+  type RemateType,
   type UseCaseKey,
   type UserProfileInput,
 } from "@/types/forge";
@@ -21,6 +22,7 @@ export interface BlueprintBatch {
 const SYSTEM_PROMPT = `Eres el maestro forjador de MI HIERRO, especialista en heráldica ganadera española, marcas de novilleros y hierros de yeguadas PRE.
 Analiza la anatomía real de las letras proporcionadas (astas verticales, senos abiertos como C/G/O/U, vértices como A/V/M) y devuelve exactamente tres propuestas en JSON con la forma {"proposals":[{"blueprint":{...},"explanation":"..."}]}.
 REGLA OBLIGATORIA: Las 3 propuestas deben tener valores de "architecture" DISTINTOS entre sí.
+REGLA DE LECTURA: never mirror or flip letters; read left-to-right strictly. Cada inicial del cliente se lee de izquierda a derecha en su orientación real de imprenta: ninguna letra se refleja en horizontal ni en vertical, ninguna se invierte ni se gira 180 grados, y el orden de lectura nunca se altera, sea cual sea la combinación de iniciales.
 Cada blueprint respeta este contrato:
 - combo (iniciales)
 - style (tradicional|monograma|geometrico|heraldico)
@@ -83,6 +85,83 @@ function ensureDistinctArchitectures(blueprints: BrandBlueprint[]): BrandBluepri
   });
 }
 
+const GEMINI_RETRY_DELAYS_MS = [1200, 2500] as const;
+
+interface GeminiTextRequest {
+  contents: string;
+  config: {
+    responseMimeType: string;
+    temperature: number;
+    maxOutputTokens: number;
+  };
+}
+
+function primaryModel(): string {
+  return process.env.GEMINI_MODEL || "gemini-3.8-flash";
+}
+
+function fallbackModel(): string | null {
+  const model = process.env.GEMINI_FALLBACK_MODEL?.trim();
+  return model ? model : null;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function httpStatus(error: unknown): number | null {
+  if (!error || typeof error !== "object") return null;
+  const candidate = error as { status?: unknown; statusCode?: unknown; code?: unknown };
+  for (const value of [candidate.status, candidate.statusCode, candidate.code]) {
+    const parsed = typeof value === "number" ? value : Number(value);
+    if (Number.isInteger(parsed) && parsed >= 400 && parsed < 600) return parsed;
+  }
+  return null;
+}
+
+function isTransientGeminiError(error: unknown): boolean {
+  const status = httpStatus(error);
+  if (status !== null) return status === 429 || status === 503;
+  const message = errorMessage(error);
+  return (
+    /\b(429|503)\b/.test(message) ||
+    message.includes("UNAVAILABLE") ||
+    /timeout|timed out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|fetch failed|socket hang up/i.test(message)
+  );
+}
+
+function needsFallbackModel(error: unknown): boolean {
+  const status = httpStatus(error);
+  if (status === 404 || status === 503) return true;
+  return /\b(404|503)\b/.test(errorMessage(error)) || /UNAVAILABLE|NOT_FOUND|model not found/i.test(errorMessage(error));
+}
+
+async function requestGeminiText(client: GoogleGenAI, request: GeminiTextRequest): Promise<string> {
+  const model = primaryModel();
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt <= GEMINI_RETRY_DELAYS_MS.length; attempt += 1) {
+    try {
+      const response = await client.models.generateContent({ model, ...request });
+      return response.text ?? "";
+    } catch (error) {
+      lastError = error;
+      if (!isTransientGeminiError(error) || attempt === GEMINI_RETRY_DELAYS_MS.length) break;
+      await sleep(GEMINI_RETRY_DELAYS_MS[attempt]);
+    }
+  }
+
+  const backup = fallbackModel();
+  if (backup && backup !== model && needsFallbackModel(lastError)) {
+    const response = await client.models.generateContent({ model: backup, ...request });
+    return response.text ?? "";
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(errorMessage(lastError));
+}
+
 export async function generateBlueprints(input: GenerateRequest): Promise<BlueprintBatch> {
   const fallback = fallbackBatch(input);
   const apiKey = process.env.GEMINI_API_KEY;
@@ -104,8 +183,7 @@ Estilo solicitado: ${input.style}
 
 Genera tres variantes reales del estilo solicitado, con arquitecturas distintas entre sí y trazos soldados de pletina uniforme.`;
 
-    const response = await client.models.generateContent({
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    const text = await requestGeminiText(client, {
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -113,8 +191,6 @@ Genera tres variantes reales del estilo solicitado, con arquitecturas distintas 
         maxOutputTokens: 1600,
       },
     });
-
-    const text = response.text ?? "";
     const jsonStart = text.indexOf("{");
     const jsonEnd = text.lastIndexOf("}");
     if (jsonStart === -1 || jsonEnd <= jsonStart) return fallback;
@@ -140,12 +216,32 @@ Genera tres variantes reales del estilo solicitado, con arquitecturas distintas 
   }
 }
 
+function normalizeRemate(value: string | undefined): RemateType | null {
+  if (!value) return null;
+  const key = value.trim().toLowerCase().replace(/_/g, "-");
+  return key in REMATE_META ? (key as RemateType) : null;
+}
+
 function describeRemate(value: string | undefined, fallback: string): string {
-  const remate = value || fallback;
+  const remate = normalizeRemate(value) ?? normalizeRemate(fallback) ?? value ?? fallback;
   if (remate === "auto") {
     return "A criterio del maestro (libertad total para elegir el remate más noble y forjable)";
   }
   return remate in REMATE_META ? REMATE_META[remate as keyof typeof REMATE_META] : remate;
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+}
+
+function warnFallback(reason: string): void {
+  console.warn("[gemini-art] fallback activado:", reason);
 }
 
 const CREATIVE_ANGLES = [
@@ -178,6 +274,7 @@ export interface ArtDirection {
   recipeName: string;
   lore: string;
   recraftPrompt: string;
+  source: "gemini" | "fallback";
 }
 
 export interface ArtRecipe {
@@ -187,7 +284,7 @@ export interface ArtRecipe {
 }
 
 const ART_DIRECTION_CORE =
-  "Iconic, masterfully balanced Spanish bullfighting branding iron (hierro ganadero). Bold uniform monoline wrought-iron silhouette, razor-sharp symmetry, crisp proportions, pure solid black (#000000) centered on pure white (#FFFFFF), all strokes cleanly welded together.";
+  "Masterfully balanced Spanish bullfighting branding iron (hierro ganadero). Bold uniform monoline wrought-iron silhouette, razor-sharp symmetry, pure solid black (#000000) on pure white (#FFFFFF), all strokes welded together.";
 
 const ART_HERALDIC_CORE = ART_DIRECTION_CORE.replace(/\.$/, ", no floating points.");
 
@@ -213,12 +310,34 @@ const POISON_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bbadge\b/gi, "mark"],
 ];
 
-export function sanitizeArtPrompt(prompt: string, style: ForgeStyle): string {
+const FORGE_CROWN = "forged wrought-iron ranch crown with solid welded merlons";
+
+export interface SanitizeArtOptions {
+  allowCrown?: boolean;
+  notes?: string;
+}
+
+function notesRequestCrown(notes: string | undefined): boolean {
+  return typeof notes === "string" && /\bcoronas?\b|\bcrowns?\b/i.test(notes);
+}
+
+export function sanitizeArtPrompt(
+  prompt: string,
+  style: ForgeStyle,
+  options: SanitizeArtOptions = {},
+): string {
+  const allowCrown = options.allowCrown ?? (style === "heraldico" || notesRequestCrown(options.notes));
   let clean = prompt.replace(/\s+/g, " ").trim();
   for (const [pattern, replacement] of POISON_REPLACEMENTS) {
     clean = clean.replace(pattern, replacement);
   }
-  if (style !== "heraldico") {
+  if (allowCrown) {
+    const placeholder = "FORGECROWNPLACEHOLDER";
+    clean = clean.split(FORGE_CROWN).join(placeholder);
+    clean = clean.replace(/\bcrowns?\b/gi, FORGE_CROWN);
+    clean = clean.replace(/\bcrowned\b/gi, `topped by a ${FORGE_CROWN}`);
+    clean = clean.split(placeholder).join(FORGE_CROWN);
+  } else {
     clean = clean.replace(/\bcrown(?:s|ed)?\b/gi, "welded top bar");
   }
   return clean.replace(/\s+/g, " ").trim();
@@ -387,8 +506,39 @@ export const ART_RECIPES: Record<ForgeStyle, readonly ArtRecipe[]> = {
   heraldico: heraldicoRecipes,
 };
 
+const REMATE_RECIPE_KEYS: Record<RemateType, readonly string[]> = {
+  auto: [],
+  "sin-remate": [],
+  "asa-caldera": ["asa_de_caldera", "arco_ganadero"],
+  "arco-ganadero": ["arco_ganadero", "asa_de_caldera", "media_luna_ganadera"],
+  "cruz-forja": ["asa_de_caldera", "arco_ganadero"],
+  "asta-compartida": ["asta_compartida", "enlazado_vertical"],
+  "inicial-abrazada": ["inicial_abrazada", "seno_cruzado"],
+  "enlazado-vertical": ["enlazado_vertical", "asta_compartida"],
+  "anillo-cortado": ["circulo_cortado", "ovalo_y_barra"],
+  ovalo: ["ovalo_y_barra", "circulo_cortado"],
+  "barras-puras": ["trazo_anguloso", "doble_barra"],
+  "escudo-espanol": ["escudo_almenado", "escudo_apuntado", "cartela_ganadera"],
+  "escudo-apuntado": ["escudo_apuntado", "escudo_almenado"],
+  "barra-almenada": ["almenado_sin_escudo", "castillete", "escudo_almenado"],
+};
+
+function preferredRecipeKeys(ornament: string | undefined): readonly string[] {
+  const remate = normalizeRemate(ornament);
+  return remate ? REMATE_RECIPE_KEYS[remate] : [];
+}
+
 function initialsClause(label: string): string {
-  return `Featuring the exact bold capital letters "${label.toUpperCase()}" clearly readable and harmoniously integrated.`;
+  const upper = label.toUpperCase();
+  return `Featuring the exact bold capital letters "${upper}" clearly readable, upright, read left-to-right, never mirrored.`;
+}
+
+function withReadGuard(prompt: string, label: string): string {
+  if (/never mirrored/i.test(prompt)) return prompt;
+  const clause = initialsClause(label);
+  const existing = /Featuring the exact bold capital letters[\s\S]*?\./i;
+  if (existing.test(prompt)) return prompt.replace(existing, () => clause);
+  return `${prompt.replace(/[.;\s]+$/, "")}. ${clause}`;
 }
 
 function compactArtPrompt(label: string, style: ForgeStyle, recipe: string): string {
@@ -421,12 +571,12 @@ export function buildDeterministicArtPrompt(input: ArtDirectionInput): string {
 const ART_DIRECTION_SYSTEM = `Eres un maestro diseñador de hierros ganaderos españoles y marcas taurinas históricas, formado en los libros registro del RUCTL, en los hierros de ganadería brava andaluza y en las yeguadas PRE.
 Debes diseñar exactamente 3 propuestas radicalmente distintas entre sí, elegantes, simétricas y con solera taurina real, pensando específicamente en la geometría de las iniciales exactas del cliente y respetando sus notas.
 Devuelve exclusivamente un array JSON de 3 objetos con las claves recipeName, lore y recraftPrompt.
-Cada recraftPrompt debe ir en inglés, tener entre 40 y 55 palabras y describir con precisión espacial cómo se funden o enmarcan esas iniciales concretas en una sola pieza de pletina de hierro forjado de grosor uniforme (bold uniform monoline wrought-iron strip), con huecos internos abiertos, silueta #000000 centrada sobre fondo #FFFFFF y sin piezas flotantes.
+Cada recraftPrompt debe ir en inglés, tener entre 20 y 90 palabras y describir con precisión espacial cómo se funden o enmarcan esas iniciales concretas en una sola pieza de pletina de hierro forjado de grosor uniforme (bold uniform monoline wrought-iron strip), con huecos internos abiertos, silueta #000000 centrada sobre fondo #FFFFFF y sin piezas flotantes.
 Adapta la morfología estrictamente al estilo:
 - tradicional: asa de caldera, arco abierto, herradura, cruz de forja simple de dos palos, espuelas o remates de yunque. Nunca coronas ni escudos.
 - monograma: únicamente las iniciales fundidas o enlazadas con maestría (asta compartida, inicial abrazada, eje vertical). Sin arcos envolventes, sin escudos, sin coronas.
 - geometrico: síntesis geométrica pura y contundente (anillo cortado, óvalo apuntado, barras rectas simétricas). Sin ornamentos barrocos, sin escudos, sin coronas.
-- heraldico: escudo español ganadero limpio o barra almenada de forja soldada. Nunca corona de joyería con puntas flotantes.
+- heraldico: escudo español ganadero limpio, barra almenada de forja soldada o corona de forja ganadera de almenas macizas. Nunca corona de joyería con puntas flotantes.
 El campo lore va en español, con 1 o 2 frases editoriales sobrias, y debe explicar fielmente la composición real de esa propuesta concreta.
 Prohibido usar luxury, royal, gold, embroidery, serif, crest o crown fuera de la familia heraldico. Nada de joyería, pedrería, piezas desconectadas ni estética de moda.
 Si el remate solicitado es distinto de «A criterio del maestro», respétalo en las tres propuestas e intégralo soldado a la silueta. Si es «A criterio del maestro», decide tú el remate más noble y forjable para esa familia. El remate nunca puede ser una pieza flotante ni una pegatina superpuesta.`;
@@ -447,25 +597,30 @@ function seedFor(value: string): number {
   return seed;
 }
 
-function fallbackPrompt(label: string, style: ForgeStyle, recipe: string): string {
+function fallbackPrompt(label: string, style: ForgeStyle, recipe: string, notes?: string): string {
   const core =
     "Bold uniform monoline wrought-iron strip, clean symmetry, open internal counters, all pieces welded into one solid silhouette, pure solid black #000000 on pure white #FFFFFF.";
-  return sanitizeArtPrompt(`${initialsClause(label)} ${core} ${recipe}`, style);
+  const crown = notesRequestCrown(notes) ? ` Topped by a ${FORGE_CROWN}.` : "";
+  return sanitizeArtPrompt(`${initialsClause(label)} ${core} ${recipe}${crown}`, style, { notes });
 }
 
 function fallbackArtDirections(input: ArtDirectionInput): ArtDirection[] {
   const bank = ART_RECIPES[input.style];
+  const preferred = preferredRecipeKeys(input.ornament);
   const offset =
     seedFor(`${input.initials.label}|${input.style}|${input.use}|${input.ornament ?? ""}|${input.notes ?? ""}`) %
     bank.length;
-  return [0, 1, 2].map((step) => {
-    const recipe = bank[(offset + step) % bank.length];
-    return {
-      recipeName: recipe.key,
-      lore: recipe.description,
-      recraftPrompt: fallbackPrompt(input.initials.label, input.style, recipe.prompt),
-    };
-  });
+  const rotated = [...bank.slice(offset), ...bank.slice(0, offset)];
+  const ordered = [
+    ...rotated.filter((recipe) => preferred.includes(recipe.key)),
+    ...rotated.filter((recipe) => !preferred.includes(recipe.key)),
+  ];
+  return ordered.slice(0, 3).map((recipe) => ({
+    recipeName: recipe.key,
+    lore: recipe.description,
+    recraftPrompt: fallbackPrompt(input.initials.label, input.style, recipe.prompt, input.notes),
+    source: "fallback" as const,
+  }));
 }
 
 function cleanLore(candidate: string | undefined, fallback: string): string {
@@ -474,24 +629,42 @@ function cleanLore(candidate: string | undefined, fallback: string): string {
   return clean.length >= 20 ? clean : fallback;
 }
 
+const PROMPT_MIN_WORDS = 20;
+const PROMPT_MAX_WORDS = 90;
+
+interface FinalizedPrompt {
+  prompt: string;
+  reason: string | null;
+}
+
 function finalizeRecraftPrompt(
   candidate: string,
-  fallback: string,
+  fallbackPromptText: string,
   style: ForgeStyle,
   label: string,
-): string {
-  let clean = sanitizeArtPrompt(candidate.slice(0, 900), style);
+  notes?: string,
+): FinalizedPrompt {
+  let clean = withReadGuard(sanitizeArtPrompt(candidate.slice(0, 900), style, { notes }), label);
   const additions: string[] = [];
   if (!clean.includes(`"${label.toUpperCase()}"`)) {
     additions.push(`Featuring the exact bold capital letters "${label.toUpperCase()}" clearly readable`);
   }
   if (!clean.includes("#000000") || !clean.includes("#FFFFFF")) additions.push(MANDATORY_COLOURS);
   if (!clean.toLowerCase().includes("uniform monoline wrought-iron")) additions.push(MANDATORY_STRIP);
+  if (notesRequestCrown(notes) && !clean.toLowerCase().includes("crown")) {
+    additions.push(`topped by a ${FORGE_CROWN}`);
+  }
   if (additions.length > 0) {
     clean = `${clean.replace(/[.;\s]+$/, "")}. ${additions.join(", ")}.`;
   }
   const words = wordCount(clean);
-  return words >= 40 && words <= 55 ? clean : fallback;
+  if (words < PROMPT_MIN_WORDS || words > PROMPT_MAX_WORDS) {
+    return {
+      prompt: fallbackPromptText,
+      reason: `prompt de ${words} palabras fuera del rango ${PROMPT_MIN_WORDS}-${PROMPT_MAX_WORDS}`,
+    };
+  }
+  return { prompt: clean, reason: null };
 }
 
 function coerceArtDirections(raw: unknown): Array<Partial<ArtDirection>> {
@@ -512,10 +685,23 @@ function coerceArtDirections(raw: unknown): Array<Partial<ArtDirection>> {
 export async function generateArtDirections(input: ArtDirectionInput): Promise<ArtDirection[]> {
   const fallback = fallbackArtDirections(input);
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return fallback;
+  if (!apiKey) {
+    warnFallback("falta GEMINI_API_KEY; se usan las recetas deterministas");
+    return fallback;
+  }
 
   try {
     const client = new GoogleGenAI({ apiKey });
+    const remateLabel = describeRemate(input.ornament, input.profile.remate);
+    const remateKey = normalizeRemate(input.ornament) ?? normalizeRemate(input.profile.remate) ?? "auto";
+    const notes = input.notes?.trim();
+    const mandatoryRemate =
+      remateKey === "auto"
+        ? "Remate a criterio del maestro: elige uno noble y forjable y mantenlo en las tres propuestas."
+        : `Remate obligatorio: ${remateLabel}. Debe quedar soldado a la silueta en las tres propuestas.`;
+    const mandatoryNotes = notes
+      ? `Notas obligatorias del cliente: ${notes}. Deben cumplirse en las tres propuestas.`
+      : "Notas del cliente: sin requisitos adicionales.";
     const contents = `${ART_DIRECTION_SYSTEM}
 
 Iniciales exactas: ${input.initials.label.toUpperCase()} (${input.initials.kind})
@@ -525,13 +711,15 @@ Nombre: ${input.profile.firstName} ${input.profile.lastName1} ${input.profile.la
 Procedencia: ${input.profile.origin || "no indicada"}
 Carácter: ${input.profile.character}
 Uso del hierro: ${input.use}
-Remate solicitado: ${describeRemate(input.ornament, input.profile.remate)}
-Notas del cliente: ${input.notes?.trim() || "sin notas"}
+Remate solicitado: ${remateLabel}
+Notas del cliente: ${notes || "sin notas"}
 Estilo: ${input.style}
+REQUISITOS OBLIGATORIOS DEL CLIENTE (presentes en las 3 propuestas; varía solo la composición):
+- ${mandatoryRemate}
+- ${mandatoryNotes}
 Variación creativa obligatoria: ${creativeVariation()}`;
 
-    const response = await client.models.generateContent({
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    const text = await requestGeminiText(client, {
       contents,
       config: {
         responseMimeType: "application/json",
@@ -539,20 +727,36 @@ Variación creativa obligatoria: ${creativeVariation()}`;
         maxOutputTokens: 1200,
       },
     });
-
-    const text = response.text ?? "";
     const jsonStart = text.search(/[\[{]/);
     const jsonEnd = Math.max(text.lastIndexOf("]"), text.lastIndexOf("}"));
-    if (jsonStart === -1 || jsonEnd <= jsonStart) return fallback;
-    const drafts = coerceArtDirections(JSON.parse(text.slice(jsonStart, jsonEnd + 1)));
-    if (drafts.length === 0) return fallback;
+    if (jsonStart === -1 || jsonEnd <= jsonStart) {
+      warnFallback(`respuesta sin JSON válido: ${text.slice(0, 180) || "texto vacío"}`);
+      return fallback;
+    }
+
+    let payload: unknown;
+    try {
+      payload = JSON.parse(text.slice(jsonStart, jsonEnd + 1));
+    } catch (error) {
+      warnFallback(`JSON inválido devuelto por el modelo: ${errorMessage(error)}`);
+      return fallback;
+    }
+
+    const drafts = coerceArtDirections(payload);
+    if (drafts.length === 0) {
+      warnFallback("validación: ninguna propuesta trae recipeName, lore y recraftPrompt válidos");
+      return fallback;
+    }
 
     const usedPrompts = new Set<string>();
     const usedNames = new Set<string>();
     return [0, 1, 2].map((index) => {
       const draft = drafts[index];
       const base = fallback[index];
-      if (!draft?.recraftPrompt) return base;
+      if (!draft?.recraftPrompt) {
+        warnFallback(`propuesta ${index + 1} sin recraftPrompt; se usa la receta determinista`);
+        return base;
+      }
 
       let recipeName = draft.recipeName?.replace(/\s+/g, " ").trim().slice(0, 60) || base.recipeName;
       if (usedNames.has(recipeName)) recipeName = base.recipeName;
@@ -563,17 +767,27 @@ Variación creativa obligatoria: ${creativeVariation()}`;
         base.recraftPrompt,
         input.style,
         input.initials.label,
+        input.notes,
       );
-      const recraftPrompt = usedPrompts.has(finalized) ? base.recraftPrompt : finalized;
+      if (finalized.reason) {
+        warnFallback(`propuesta ${index + 1}: ${finalized.reason}`);
+      }
+      const duplicated = usedPrompts.has(finalized.prompt);
+      if (duplicated) {
+        warnFallback(`propuesta ${index + 1}: prompt repetido; se usa la receta determinista`);
+      }
+      const recraftPrompt = duplicated ? base.recraftPrompt : finalized.prompt;
       usedPrompts.add(recraftPrompt);
 
       return {
         recipeName,
         lore: cleanLore(draft.lore, base.lore),
         recraftPrompt,
+        source: finalized.reason || duplicated ? "fallback" : "gemini",
       };
     });
-  } catch {
+  } catch (error) {
+    warnFallback(`error del SDK/HTTP de Gemini: ${errorMessage(error)}`);
     return fallback;
   }
 }

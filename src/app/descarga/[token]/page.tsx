@@ -86,10 +86,18 @@ export default async function DescargaPage({ params }: { params: Promise<{ token
         ) : null}
 
         {isPaid && order.product === "premium" ? (
-          <a href={`/api/descarga/${token}`} className="btn-primary mt-8">
-            <Download className="h-4 w-4" aria-hidden />
-            Descargar ZIP completo
-          </a>
+          <div className="mt-8">
+            <a href={`/api/descarga/${token}`} className="btn-primary">
+              <Download className="h-4 w-4" aria-hidden />
+              Descargar ZIP completo
+            </a>
+            <ul className="mt-5 space-y-1 text-xs leading-relaxed text-forge-graphite">
+              <li>Vector negro y variante marfil en SVG saneado, sin fondo.</li>
+              <li>PNG 4096x4096 transparente a 300 DPI.</li>
+              <li>Ficha técnica del herrero en PDF con cotas de 100 / 60 / 14 mm.</li>
+              <li>DXF de corte láser con polilíneas cerradas en milímetros.</li>
+            </ul>
+          </div>
         ) : null}
 
         {isPaid && order.product === "similarity" ? (

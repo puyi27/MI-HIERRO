@@ -13,13 +13,31 @@ import { renderStoryCard } from "@/lib/forge-engine/story";
 import { buildDeliveryZip } from "@/lib/stripe/zip";
 import type { DesignRecord } from "@/lib/store/types";
 
-const geminiState = vi.hoisted(() => ({ response: "", fail: false, contents: "" }));
+const geminiState = vi.hoisted(() => ({
+  response: "",
+  fail: false,
+  failTimes: 0,
+  failModel: "",
+  failStatus: 404,
+  calls: 0,
+  contents: "",
+}));
 
 vi.mock("@google/genai", () => ({
   GoogleGenAI: class {
     models = {
-      generateContent: async (request: { contents?: unknown }) => {
+      generateContent: async (request: { contents?: unknown; model?: unknown }) => {
         geminiState.contents = String(request.contents ?? "");
+        geminiState.calls += 1;
+        if (geminiState.failTimes > 0) {
+          geminiState.failTimes -= 1;
+          throw Object.assign(new Error("503 UNAVAILABLE: model overloaded"), { status: 503 });
+        }
+        if (geminiState.failModel && String(request.model ?? "") === geminiState.failModel) {
+          throw Object.assign(new Error(`404 NOT_FOUND: ${geminiState.failModel}`), {
+            status: geminiState.failStatus,
+          });
+        }
         if (geminiState.fail) throw new Error("gemini unavailable");
         return { text: geminiState.response };
       },
@@ -157,7 +175,13 @@ beforeEach(() => {
   delete process.env.GEMINI_API_KEY;
   geminiState.response = "";
   geminiState.fail = false;
+  geminiState.failTimes = 0;
+  geminiState.failModel = "";
+  geminiState.failStatus = 404;
+  geminiState.calls = 0;
   geminiState.contents = "";
+  delete process.env.GEMINI_MODEL;
+  delete process.env.GEMINI_FALLBACK_MODEL;
   process.env.RECRAFT_API_KEY = "test-recraft-key";
   process.env.RECRAFT_STYLE_TRADICIONAL = "style-tradicional";
   process.env.RECRAFT_STYLE_MONOGRAMA = "style-monograma";
@@ -239,6 +263,43 @@ describe("Director de Arte · Gemini estructurado", () => {
       expect(direction.lore.length).toBeGreaterThan(20);
     }
     expect(new Set(directions.map((direction) => direction.recraftPrompt)).size).toBe(3);
+  });
+
+  it("reintenta un 503 transitorio y devuelve source gemini sin caer al fallback", async () => {
+    process.env.GEMINI_API_KEY = "test-gemini-key";
+    geminiState.response = JSON.stringify([
+      { recipeName: "asa_gemini", lore: "Arco de herradura con cruz de forja simple sobre las iniciales.", recraftPrompt: promptA },
+      { recipeName: "arco_gemini", lore: "Arco abierto con travesaño central y remates de yunque planos.", recraftPrompt: promptB },
+      { recipeName: "yunque_gemini", lore: "Base en media luna con espuelas forjadas en los extremos.", recraftPrompt: promptC },
+    ]);
+    geminiState.failTimes = 1;
+
+    const directions = await generateArtDirections(baseInput);
+
+    expect(geminiState.calls).toBe(2);
+    expect(directions.map((direction) => direction.source)).toEqual(["gemini", "gemini", "gemini"]);
+    expect(directions.map((direction) => direction.recipeName)).toEqual([
+      "asa_gemini",
+      "arco_gemini",
+      "yunque_gemini",
+    ]);
+  });
+
+  it("usa GEMINI_FALLBACK_MODEL cuando el modelo principal responde 404", async () => {
+    process.env.GEMINI_API_KEY = "test-gemini-key";
+    process.env.GEMINI_MODEL = "gemini-primary-test";
+    process.env.GEMINI_FALLBACK_MODEL = "gemini-backup-test";
+    geminiState.failModel = "gemini-primary-test";
+    geminiState.response = JSON.stringify([
+      { recipeName: "asa_gemini", lore: "Arco de herradura con cruz de forja simple sobre las iniciales.", recraftPrompt: promptA },
+      { recipeName: "arco_gemini", lore: "Arco abierto con travesaño central y remates de yunque planos.", recraftPrompt: promptB },
+      { recipeName: "yunque_gemini", lore: "Base en media luna con espuelas forjadas en los extremos.", recraftPrompt: promptC },
+    ]);
+
+    const directions = await generateArtDirections(baseInput);
+
+    expect(geminiState.calls).toBe(2);
+    expect(directions.map((direction) => direction.source)).toEqual(["gemini", "gemini", "gemini"]);
   });
 
   it("envía el remate elegido a Gemini y libera al maestro cuando es auto", async () => {

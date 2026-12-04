@@ -1,0 +1,94 @@
+{
+  "mobile-390x844": {
+    "viewport": "390x844",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "controlCounts": {
+      "profiles": 4,
+      "useCases": 5,
+      "schools": 4,
+      "architectures": 5,
+      "finials": 6,
+      "strokes": 3,
+      "noteLength": 50
+    },
+    "forgeStatus": 200,
+    "ritual": {
+      "stage": "Forjando las cinco láminas",
+      "bars": 5,
+      "embers": 1,
+      "reducedMotionHonored": true
+    },
+    "proposals": 5,
+    "previewTypes": [
+      "image/png"
+    ],
+    "refine": {
+      "after": "/api/forge/preview/0e3ddbb8-36f6-490c-9fdb-005233ff8dc1-u1",
+      "remainingLabel": "0 GRATIS",
+      "disabledAfter": true
+    },
+    "story": {
+      "width": 1080,
+      "height": 1920,
+      "bytes": 89744
+    },
+    "horizontalOverflow": false,
+    "previewPngMagic": {
+      "type": "image/png",
+      "magic": "89504e470d0a1a0a"
+    },
+    "initialsNormalized": "JMR",
+    "previewSources": 6,
+    "svgInsideViewer": 0,
+    "legalVisible": true,
+    "passed": true
+  },
+  "desktop-1440x900": {
+    "viewport": "1440x900",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "controlCounts": {
+      "profiles": 4,
+      "useCases": 5,
+      "schools": 4,
+      "architectures": 5,
+      "finials": 6,
+      "strokes": 3,
+      "noteLength": 50
+    },
+    "forgeStatus": 200,
+    "ritual": {
+      "stage": "Forjando las cinco láminas",
+      "bars": 5,
+      "embers": 1,
+      "reducedMotionHonored": true
+    },
+    "proposals": 5,
+    "previewTypes": [
+      "image/png"
+    ],
+    "refine": {
+      "after": "/api/forge/preview/088a1b4e-0039-4932-925b-bacc03242d30-u1",
+      "remainingLabel": "0 GRATIS",
+      "disabledAfter": true
+    },
+    "story": {
+      "width": 1080,
+      "height": 1920,
+      "bytes": 89744
+    },
+    "horizontalOverflow": false,
+    "previewPngMagic": {
+      "type": "image/png",
+      "magic": "89504e470d0a1a0a"
+    },
+    "initialsNormalized": "JMR",
+    "previewSources": 6,
+    "svgInsideViewer": 0,
+    "legalVisible": true,
+    "passed": true
+  }
+}

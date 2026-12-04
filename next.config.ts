@@ -10,7 +10,7 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: path.resolve(process.cwd()),
-  serverExternalPackages: ["sharp", "paper", "opentype.js", "@prisma/client"],
+  serverExternalPackages: ["sharp", "paper", "opentype.js", "@prisma/client", "@neplex/vectorizer"],
   outputFileTracingIncludes: {
     "/api/**/*": ["./src/fonts/**/*"],
   },

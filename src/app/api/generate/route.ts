@@ -129,7 +129,9 @@ async function rasterProposals(
 
   if (process.env.NODE_ENV !== "production") {
     directions.forEach((direction) => {
-      console.info(`[art-direction] ${label} · ${direction.recipeName}\n${direction.recraftPrompt}`);
+      console.info(
+        `[art-direction] source=${direction.source} ${label} · ${direction.recipeName}\n${direction.recraftPrompt}`,
+      );
     });
   }
 

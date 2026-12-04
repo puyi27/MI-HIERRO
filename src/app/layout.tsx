@@ -71,7 +71,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={`${cinzel.variable} ${cormorant.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-forge-paper text-forge-ink">
+      <body suppressHydrationWarning className="min-h-screen bg-forge-paper text-forge-ink">
         {children}
         <ForgeToaster />
       </body>

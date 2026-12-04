@@ -51,6 +51,24 @@ enum ActivePackType {
   FORJA
 }
 
+enum RecraftSchool {
+  TRADICIONAL
+  MONOGRAMA
+  HERALDICO
+  GEOMETRICO
+}
+
+enum ForgeJobStatus {
+  QUEUED
+  COMPILING
+  FORGING
+  AUDITING
+  RETRYING
+  WATERMARKING
+  COMPLETED
+  FAILED
+}
+
 model ForgeUser {
   id           String         @id @default(cuid())
   sessionToken String         @unique
@@ -70,32 +88,39 @@ model ForgeUser {
 }
 
 model Design {
-  id           String      @id @default(cuid())
-  profile      ProfileType
-  firstName    String
-  lastName1    String
-  lastName2    String?
-  nickname     String?
-  origin       String?
-  character    String
-  remate       String
-  initials     String
-  style        ForgeStyle
-  blueprint    Json
-  svgMaster    String      @db.Text
-  rasterPng    String?     @db.Text
-  generationKey String?
-  previewKey   String?
-  scores       Json?
-  lore         String      @db.Text
-  userId       String?
-  user         ForgeUser?  @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id                String      @id @default(cuid())
+  profile           ProfileType
+  firstName         String
+  lastName1         String
+  lastName2         String?
+  nickname          String?
+  origin            String?
+  character         String
+  remate            String
+  initials          String
+  style             ForgeStyle
+  blueprint         Json
+  svgMaster         String      @db.Text
+  rasterPng         String?     @db.Text
+  generationKey     String?
+  previewKey        String?
+  scores            Json?
+  lore              String      @db.Text
+  archetypeCode     String?
+  rasterMasterKey   String?
+  qualityGate       Json?
+  estimatedCostEur  Decimal?    @db.Decimal(10, 4)
+  retryCount        Int         @default(0)
+  vectorized        Boolean     @default(false)
+  forgeabilityIndex Int?
+  userId            String?
+  user              ForgeUser?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
-  orders       Order[]
-  reports      SimilarityReportRequest[]
-  leads        ForgeLead[]
+  orders  Order[]
+  reports SimilarityReportRequest[]
+  leads   ForgeLead[]
 
   @@index([createdAt])
   @@index([generationKey])
@@ -103,23 +128,23 @@ model Design {
 }
 
 model Order {
-  id                    String                  @id @default(cuid())
+  id                    String      @id @default(cuid())
   designId              String?
-  design                Design?                 @relation(fields: [designId], references: [id], onDelete: SetNull)
+  design                Design?     @relation(fields: [designId], references: [id], onDelete: SetNull)
   product               ProductType
   amountCents           Int
-  currency              String                  @default("eur")
-  status                OrderStatus             @default(pending)
+  currency              String      @default("eur")
+  status                OrderStatus @default(pending)
   email                 String?
-  stripeSessionId       String?                 @unique
+  stripeSessionId       String?     @unique
   stripePaymentIntentId String?
   downloadTokenId       String?
   paidAt                DateTime?
   metadata              Json?
-  createdAt             DateTime                @default(now())
-  updatedAt             DateTime                @updatedAt
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
 
-  report                SimilarityReportRequest?
+  report SimilarityReportRequest?
 
   @@index([status, createdAt])
 }
@@ -155,4 +180,83 @@ model ForgeLead {
   createdAt DateTime      @default(now())
 
   @@index([type, createdAt])
+}
+
+model RecraftStyle {
+  id         String        @id @default(cuid())
+  school     RecraftSchool
+  model      String        @default("recraftv4_styles")
+  styleId    String
+  styleMatch String        @default("precise")
+  version    Int           @default(1)
+  active     Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([school, version])
+  @@index([school, active])
+}
+
+model ForgeJob {
+  id              String         @id @default(cuid())
+  jobId           String         @unique
+  initials        String
+  profile         String
+  useCase         String
+  school          String
+  architecture    String
+  finial          String
+  strokeCharacter String
+  blacksmithNote  String         @default("")
+  status          ForgeJobStatus @default(QUEUED)
+  archetypes      Json?
+  costEur         Decimal        @default(0) @db.Decimal(10, 4)
+  retries         Int            @default(0)
+  error           String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  renders ForgeRender[]
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+model ForgeRender {
+  id                String   @id @default(cuid())
+  jobId             String
+  job               ForgeJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  slot              Int
+  archetype         String
+  rasterKey         String
+  qualityGate       Json?
+  forgeabilityIndex Int?
+  vectorized        Boolean  @default(false)
+  vectorKey         String?
+  createdAt         DateTime @default(now())
+
+  @@unique([jobId, slot])
+  @@index([createdAt])
+}
+
+model AiTelemetry {
+  id        String   @id @default(cuid())
+  jobId     String?
+  provider  String
+  operation String
+  model     String
+  status    String
+  latencyMs Int
+  costEur   Decimal  @default(0) @db.Decimal(12, 5)
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([provider, createdAt])
+  @@index([createdAt])
+}
+
+model SystemSwitch {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
