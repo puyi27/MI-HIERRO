@@ -402,28 +402,28 @@ const SINGLE_SCHOOL_FORMS: Record<
   Record<Exclude<ArchetypeV3, "ARQ_CORONA_GANADERA">, string>
 > = {
   TRADICIONAL: {
-    ARQ_ASTA_COMPARTIDA: "classic Roman ranch letter, noble flared serifs, upright balance",
-    ARQ_MONOGRAMA_ENLAZADO: "graceful Roman letter, one fluid flared-serif sweep, open air",
-    ARQ_ARCO_FORJA: "intact Roman letter centered inside one symmetrical open horseshoe",
-    ARQ_SELLO_ANCLA: "intact Roman letter poised above one symmetrical upward crescent",
+    ARQ_ASTA_COMPARTIDA: "forged vertical anchor shaft, flared open feet, curved hook terminals",
+    ARQ_MONOGRAMA_ENLAZADO: "sweeping forged spur-tail flourish, flared open Roman feet, crisp bar",
+    ARQ_ARCO_FORJA: "centered inside an open omega wrought-iron arch with flared feet",
+    ARQ_SELLO_ANCLA: "poised cleanly above one wide single-stroke upward crescent cradle underneath",
   },
   MONOGRAMA: {
-    ARQ_ASTA_COMPARTIDA: "pure editorial monumental letter, clean fluid balance",
-    ARQ_MONOGRAMA_ENLAZADO: "refined jewelry-seal letter, graceful open curves, intact form",
-    ARQ_ARCO_FORJA: "centered gracefully inside one thin pure open oval curve",
-    ARQ_SELLO_ANCLA: "poised with air above one thin hairline upward crescent",
+    ARQ_ASTA_COMPARTIDA: "monumental editorial letter anchored to one flared vertical forged shaft",
+    ARQ_MONOGRAMA_ENLAZADO: "sweeping forged ribbon loop and curved hook flourish, open counters",
+    ARQ_ARCO_FORJA: "centered with breathing space inside one open oval wrought-iron ring",
+    ARQ_SELLO_ANCLA: "poised with air above one wide hairline upward crescent cradle",
   },
   HERALDICO: {
-    ARQ_ASTA_COMPARTIDA: "solemn lapidary letter centered inside a thin open escutcheon contour",
-    ARQ_MONOGRAMA_ENLAZADO: "noble lapidary letter inside one symmetrical open heraldic lozenge",
-    ARQ_ARCO_FORJA: "centered cleanly inside an open symmetrical double-line heraldic cartouche",
-    ARQ_SELLO_ANCLA: "balanced cleanly above one symmetrical thin heraldic crescent cradle",
+    ARQ_ASTA_COMPARTIDA: "solemn lapidary letter inside one open wire escutcheon, hook feet",
+    ARQ_MONOGRAMA_ENLAZADO: "lapidary letter flanked by symmetrical forged scrolls, open heraldic lozenge",
+    ARQ_ARCO_FORJA: "centered inside an open omega arch with heraldic cartouche outline",
+    ARQ_SELLO_ANCLA: "lapidary letter balanced above one symmetrical heraldic anchor scroll cradle",
   },
   GEOMETRICO: {
-    ARQ_ASTA_COMPARTIDA: "pure angular monoline letter, clean architectural construction",
-    ARQ_MONOGRAMA_ENLAZADO: "monoline geometric letter with one clean 45-degree bevel",
-    ARQ_ARCO_FORJA: "centered with clearance inside one clean monoline circular ring",
-    ARQ_SELLO_ANCLA: "inscribed cleanly inside one thin uniform angular hexagonal contour",
+    ARQ_ASTA_COMPARTIDA: "architectural monoline letter crossed cleanly by one beveled datum bar",
+    ARQ_MONOGRAMA_ENLAZADO: "monoline geometric letter with chamfered yoke and forged spur-tail terminal",
+    ARQ_ARCO_FORJA: "centered with clearance inside one open omega ring, flared tips",
+    ARQ_SELLO_ANCLA: "monoline letter inscribed cleanly inside one thin uniform hexagonal collar",
   },
 };
 
