@@ -83,8 +83,14 @@ const request = forgeSessionRequestSchema.parse({
 const BANNED =
   /shield|badge|crest|esports|modern logo|sans-serif|metallic|gold|3d|shadow|emblem|mascot|vector logo|king crown|battlements|forked|split serifs|split y-shaped|fishtail|swallowtail|spurs|hand-forged rough|notched|runic|tribal|anchor-hook|stacked vertically/i;
 
+const NEGATIVE_WORDS = /\b(?:no|not|without|never|zero|avoid|none)\b/i;
+
 function words(prompt: string): string[] {
   return prompt.trim().split(/\s+/).filter(Boolean);
+}
+
+function hyphenWords(prompt: string): string[] {
+  return prompt.trim().split(/[\s-]+/).filter(Boolean);
 }
 
 function geminiProposal(archetype: ArchetypeV3, initials = "AB") {
@@ -150,14 +156,19 @@ describe("director creativo V3", () => {
     expect(result.prompts).toHaveLength(5);
     expect(new Set(result.prompts.map((item) => item.archetype)).size).toBe(5);
     for (const item of result.prompts) {
-      const count = words(item.prompt).length;
-      expect(count).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
-      expect(count).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      const spaceCount = words(item.prompt).length;
+      const hyphenCount = hyphenWords(item.prompt).length;
+      expect(spaceCount).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+      expect(spaceCount).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(hyphenCount).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+      expect(hyphenCount).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
       expect(item.prompt).toContain('"AB"');
-      expect(item.prompt).toContain("Spanish equestrian ranch branding iron");
-      expect(item.prompt).toContain("noble Roman flared-serif capitals");
-      expect(item.prompt).toContain("solid flat black #000000 on pure white #FFFFFF");
-      expect(item.prompt).toContain("uniform clean stroke");
+      expect(item.prompt).toContain("traditional Spanish cattle brand");
+      expect(item.prompt).toContain("hand-forged wrought-iron capitals");
+      expect(item.prompt).toContain("#000000");
+      expect(item.prompt).toContain("#FFFFFF");
+      expect(item.prompt).toContain("uniform bar weight");
       expect(item.prompt).not.toMatch(BANNED);
       expect(item.prompt).not.toMatch(/bull|horn|cowboy|western/i);
       expect(WELD_ARCHITECTURES[item.archetype].signature.test(item.prompt)).toBe(true);
@@ -165,7 +176,7 @@ describe("director creativo V3", () => {
       expect(item.weldBlueprint.length).toBeGreaterThan(20);
       expect(item.weldBlueprint).not.toMatch(/vertical apilada|apiladas/i);
       expect(item.clientReasonEs).not.toMatch(/vertical apilada|apiladas/i);
-      expect(item.fabricationCheck).toContain("open counters");
+      expect(item.fabricationCheck).toContain("wide open counters");
       expect(item.clientReasonEs.endsWith(".")).toBe(true);
     }
     expect(MIN_PROMPT_WORDS).toBe(28);
@@ -177,9 +188,9 @@ describe("director creativo V3", () => {
     const prompts = result.prompts.map((item) => item.prompt);
     expect(new Set(prompts).size).toBe(5);
     expect(prompts.filter((prompt) => /\bhorseshoe arch\b/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /natural serif axis/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /upward crescent cradle/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /\bintertwined\b/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /belt bar/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /crescent moon cradle/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /forged bridge/i.test(prompt))).toHaveLength(1);
     expect(prompts.filter((prompt) => /\bthree-prong\b/i.test(prompt))).toHaveLength(1);
     expect(result.anatomyBrief).toContain("Iniciales AB");
     expect(result.anatomyBrief).toContain("astas verticales (B)");
@@ -197,16 +208,15 @@ describe("director creativo V3", () => {
     }
   });
 
-  it("describe la corona con tres puntas y bolas, nunca almenas ni puntas de rey", async () => {
+  it("describe la corona con tres puntas y perlas gruesas, 100 % positiva y sin almenas", async () => {
     const result = await directStructures({ request, sanitizedNote: sanitizeBlacksmithNote("") });
     const crowned = result.prompts.find((item) => item.archetype === "ARQ_CORONA_GANADERA");
-    expect(crowned?.prompt).toContain("full-size");
-    expect(crowned?.prompt).toContain("three-prong");
-    expect(crowned?.prompt).toContain("twenty percent of the monogram height");
-    expect(crowned?.prompt).toContain("never oversized");
-    expect(crowned?.prompt).toContain("no cross");
+    expect(crowned?.prompt).toContain("three-prong livestock crown");
+    expect(crowned?.prompt).toContain("bold circular forged pearl tips");
+    expect(crowned?.prompt).not.toMatch(NEGATIVE_WORDS);
     expect(crowned?.prompt).not.toMatch(/spiky|battlements|king crown/i);
     expect(words(crowned?.prompt ?? "").length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+    expect(hyphenWords(crowned?.prompt ?? "").length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
   });
 
   it("respeta el remate y el uso elegidos en el respaldo determinista", () => {
@@ -218,14 +228,16 @@ describe("director creativo V3", () => {
     const result = buildFallbackDirector({ request: jewelled, sanitizedNote: sanitizeBlacksmithNote("") });
     const crowned = result.prompts.find((item) => item.archetype === "ARQ_CORONA_GANADERA");
     expect(crowned?.prompt).toContain(
-      "small clean traditional iron cross floating cleanly above the monogram",
+      "topped cleanly above with a clean traditional forged cross apex",
     );
     expect(crowned?.prompt).not.toMatch(/three-prong|crown|coronet/i);
-    expect(crowned?.prompt).not.toContain("no cross");
+    expect(crowned?.prompt).not.toMatch(NEGATIVE_WORDS);
     expect(result.prompts[0].prompt).toMatch(/\bcross\b/i);
     for (const item of result.prompts) {
       expect(item.fabricationCheck).toContain("fourteen millimetres");
       expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(hyphenWords(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
     }
   });
 
@@ -237,12 +249,15 @@ describe("director creativo V3", () => {
     expect(main.prompt).toMatch(/\bcross\b/i);
     expect(main.prompt).not.toMatch(/crown|coronet/i);
     expect(crowned?.prompt).toContain(
-      "small clean traditional iron cross floating cleanly above the monogram",
+      "topped cleanly above with a clean traditional forged cross apex",
     );
     expect(crowned?.prompt).not.toMatch(/three-prong|crown|coronet/i);
     for (const item of fallback.prompts) {
       expect(words(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
       expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(hyphenWords(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+      expect(hyphenWords(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
       expect(item.prompt).not.toMatch(/mural crown|crenellated|notched bar|toothed|rampart|\bcomb\b/i);
     }
     expect(archetypeLabelFor("ARQ_CORONA_GANADERA", "CRUZ")).toBe("Hierro con cruz tradicional");
@@ -257,7 +272,7 @@ describe("director creativo V3", () => {
     const log = info.mock.calls.map((call) => String(call[0])).join(" ");
     info.mockRestore();
     expect(directorState.contents).toContain("Finial requirement:");
-    expect(directorState.contents).toContain("crenellated");
+    expect(directorState.contents).toContain("mural");
     expect(result.geminiProposals).toBe(3);
     expect(result.fallbackProposals).toBe(2);
     expect(log).toContain("0:cross_missing");
@@ -281,7 +296,7 @@ describe("director creativo V3", () => {
     expect(conflicted.prompts[3].prompt).not.toMatch(/coronet/i);
   });
 
-  it("usa gemini-3.8-flash con temperatura 0.68, presupuesto real y JSON sin vallas", async () => {
+  it("usa gemini-3.8-flash con temperatura 0.25, presupuesto real y JSON sin vallas", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     directorState.response = "```json\n" + geminiResponse() + "\n```";
     const result = await directStructures({ request, sanitizedNote: sanitizeBlacksmithNote("") });
@@ -291,7 +306,7 @@ describe("director creativo V3", () => {
     expect(result.model).toBe(DEFAULT_DIRECTOR_MODEL);
     expect(directorState.models).toEqual(["gemini-3.8-flash"]);
     expect(directorState.temperatures).toEqual([DIRECTOR_TEMPERATURE]);
-    expect(DIRECTOR_TEMPERATURE).toBe(0.68);
+    expect(DIRECTOR_TEMPERATURE).toBe(0.25);
     expect(directorState.configs[0].maxOutputTokens).toBe(DIRECTOR_MAX_OUTPUT_TOKENS);
     expect(DIRECTOR_MAX_OUTPUT_TOKENS).toBeGreaterThanOrEqual(4096);
     expect(directorState.configs[0].thinkingConfig).toBeUndefined();
@@ -305,12 +320,12 @@ describe("director creativo V3", () => {
     expect(directorState.contents).toContain("weldBlueprint");
     expect(directorState.contents).toContain("fabricationCheck");
     expect(directorState.contents).toContain("clientReasonEs");
-    expect(directorState.contents).toContain("no forked tips, no split Y-shaped serifs, no runic/tribal spikes, no distorted or amputated letterforms");
+    expect(directorState.contents).toContain("ANTI-WESTERN & ANTI-STACKING VETOES");
     expect(directorState.contents).toContain("SACRED LETTER ANATOMY AND ONE ELEGANT GESTURE");
     expect(directorState.contents).toContain("vector logo");
     expect(directorState.contents).toContain("king crown");
-    expect(directorState.contents).toContain("uniform clean stroke");
-    expect(directorState.contents).toContain("no cross");
+    expect(directorState.contents).toContain("uniform bar weight");
+    expect(directorState.contents).toContain("Letter forge directive:");
     expect(directorState.contents).not.toContain("firstName");
   });
 
@@ -371,28 +386,48 @@ describe("director creativo V3", () => {
     expect(result.source).toBe("gemini");
   });
 
-  it("acepta propuestas válidas de Gemini entre 22 y 55 palabras sin caer al fallback", async () => {
+  it("acepta propuestas válidas de Gemini en doble conteo 28-48 y rechaza negaciones o clichés western", async () => {
     process.env.GEMINI_API_KEY = "test-key";
-    const shortPrompt = `${styleAnchor("AB")}, mirror on a shared stem.`;
-    const arch = `${styleAnchor("AB")}, ${SCHOOL_GEOMETRIES.TRADICIONAL.ARQ_ARCO_FORJA.clauseEn}, hand sculpted`;
-    let longPrompt = arch;
-    while (words(longPrompt).length < 50) longPrompt += " forged";
-    expect(words(shortPrompt).length).toBeGreaterThanOrEqual(22);
-    expect(words(shortPrompt).length).toBeLessThanOrEqual(27);
-    expect(words(longPrompt).length).toBe(50);
+    const valid28 = `${styleAnchor("AB")}, flat pure black on white surface, shared forged bar, wide open air.`;
+    let padded48 = `${styleAnchor("AB")}, ${SCHOOL_GEOMETRIES.TRADICIONAL.ARQ_ARCO_FORJA.clauseEn}`;
+    while (hyphenWords(padded48).length < 48) padded48 += " forged";
+    expect(hyphenWords(valid28).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+    expect(hyphenWords(padded48).length).toBe(MAX_PROMPT_WORDS);
+
     directorState.response = JSON.stringify({
       anatomyBrief: "Análisis de prueba.",
       prompts: V3_ARCHETYPES.map((archetype) => {
         const proposal = geminiProposal(archetype);
-        if (archetype === "ARQ_ASTA_COMPARTIDA") return { ...proposal, prompt: shortPrompt };
-        if (archetype === "ARQ_ARCO_FORJA") return { ...proposal, prompt: longPrompt };
+        if (archetype === "ARQ_ASTA_COMPARTIDA") return { ...proposal, recraftPrompt: valid28 };
+        if (archetype === "ARQ_ARCO_FORJA") return { ...proposal, prompt: padded48 };
         return proposal;
       }),
     });
     const result = await directStructures({ request, sanitizedNote: sanitizeBlacksmithNote("") });
     expect(result.source).toBe("gemini");
     expect(result.geminiProposals).toBe(5);
-    expect(result.prompts.find((item) => item.archetype === "ARQ_ASTA_COMPARTIDA")?.prompt).toBe(shortPrompt);
+    expect(result.prompts.find((item) => item.archetype === "ARQ_ASTA_COMPARTIDA")?.prompt).toBe(valid28);
+
+    directorState.response = JSON.stringify({
+      anatomyBrief: "Análisis negativo y western.",
+      prompts: V3_ARCHETYPES.map((archetype) => {
+        const proposal = geminiProposal(archetype);
+        if (archetype === "ARQ_ASTA_COMPARTIDA") {
+          return { ...proposal, prompt: `${styleAnchor("AB")}, clean belt bar forged on white background, no bull horns.` };
+        }
+        if (archetype === "ARQ_MONOGRAMA_ENLAZADO") {
+          return { ...proposal, prompt: `${styleAnchor("AB")}, monogram centered cleanly inside a western diamond cowboy frame.` };
+        }
+        return proposal;
+      }),
+    });
+    const vetoInfo = vi.spyOn(console, "info").mockImplementation(() => {});
+    const vetoed = await directStructures({ request, sanitizedNote: sanitizeBlacksmithNote("") });
+    const vetoLog = vetoInfo.mock.calls.map((call) => String(call[0])).join(" ");
+    vetoInfo.mockRestore();
+    expect(vetoed.geminiProposals).toBe(3);
+    expect(vetoLog).toContain("0:negative_word_priming");
+    expect(vetoLog).toContain("1:western_or_corporate");
   });
 
   it("descarta por slot los prompts fuera de presupuesto, con escudo macizo o con letras lado a lado", async () => {
@@ -434,13 +469,13 @@ describe("director creativo V3", () => {
       expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
       expect(SIDE_BY_SIDE_PATTERN.test(item.prompt)).toBe(false);
     }
-    expect(MAX_TOLERATED_PROMPT_WORDS).toBe(70);
+    expect(MAX_TOLERATED_PROMPT_WORDS).toBe(48);
     const interlaced = result.prompts.find((item) => item.archetype === "ARQ_MONOGRAMA_ENLAZADO");
-    expect(interlaced?.prompt).toContain("intertwined");
+    expect(interlaced?.prompt).toContain("forged bridge");
     const crowned = result.prompts.find((item) => item.archetype === "ARQ_CORONA_GANADERA");
     expect(crowned?.prompt).toContain("three-prong");
     const crescent = result.prompts.find((item) => item.archetype === "ARQ_SELLO_ANCLA");
-    expect(crescent?.prompt).toContain("upward crescent cradle");
+    expect(crescent?.prompt).toContain("crescent moon cradle");
   });
 
   it("genera cinco composiciones heráldicas finas, distintas y sin escudos macizos", () => {
@@ -450,11 +485,11 @@ describe("director creativo V3", () => {
     });
     const prompts = heraldic.prompts.map((item) => item.prompt);
     expect(new Set(prompts).size).toBe(5);
-    expect(prompts.filter((prompt) => /thin open wire escutcheon contour/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /symmetrical classic scrolls/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /spear-point/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /scroll volute/i.test(prompt))).toHaveLength(1);
     expect(prompts.filter((prompt) => /three-prong/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /heraldic cartouche outline/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /upward crescent cradle/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /heraldic cartouche/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /anchor bracket/i.test(prompt))).toHaveLength(1);
     for (const prompt of prompts) {
       expect(words(prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
       expect(words(prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
@@ -682,15 +717,15 @@ describe("director creativo V3", () => {
     process.env.GEMINI_API_KEY = "test-key";
     const creative: Record<ArchetypeV3, string> = {
       ARQ_ASTA_COMPARTIDA:
-        "the first capital laid against the second on one central spine, wrapped by a slender oval border of thin forged line, no solid fill, no base",
+        "the first capital laid against the second on one central spine, wrapped by a slender oval border of thin forged line, clean white space",
       ARQ_MONOGRAMA_ENLAZADO:
-        "both capitals woven at a crossing joint, flanked by two symmetrical forged scrolls of thin noble strip, open above and below",
+        "both capitals woven at a crossing joint, flanked by two symmetrical forged scrolls of thin noble strip, clean above and below",
       ARQ_CORONA_GANADERA:
-        "the two capitals fused into one compact vertical ligature beneath a minimal traditional three-prong Spanish ranch crown with small round ball finials, clean flat base",
+        "the two capitals fused into one compact vertical ligature beneath a three-prong Spanish ranch crown with round ball tips, clean flat base",
       ARQ_ARCO_FORJA:
-        "one capital's upper terminal flowing into a single forged sweep above the other, closed by a slender worked border of thin forged line",
+        "one capital upper terminal flowing into a single forged sweep above the other, closed by a slender worked border of thin forged line",
       ARQ_SELLO_ANCLA:
-        "second capital resting directly above the first on a shared horizontal beam, finished with a forged cross of widened arms at the upper apex",
+        "left capital aligned with right capital on a shared horizontal beam, finished with a forged cross of widened arms at the upper apex",
     };
     const buildResponse = (override?: Partial<Record<ArchetypeV3, string>>) =>
       JSON.stringify({
@@ -730,7 +765,7 @@ describe("director creativo V3", () => {
     expect(strict.prompts[0].prompt).not.toMatch(/solid filled shield|spiky/i);
   });
 
-  it("fija proporciones limpias, anatomía intacta, herradura abierta y media luna ascendente", () => {
+  it("fija proporciones limpias, anatomía intacta, herradura abierta y media luna ascendente 100 % positivas", () => {
     const result = buildFallbackDirector({
       request: schoolRequest("TRADICIONAL"),
       sanitizedNote: sanitizeBlacksmithNote(""),
@@ -738,23 +773,22 @@ describe("director creativo V3", () => {
     const byArchetype = new Map(result.prompts.map((item) => [item.archetype, item.prompt]));
     const reasonByArchetype = new Map(result.prompts.map((item) => [item.archetype, item.clientReasonEs]));
 
-    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("natural serif axis");
-    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("never mirrored");
-    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("left-to-right");
-    expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("full-size");
-    expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("twenty percent of the monogram height");
-    expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("never oversized");
-    expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("symmetrical open horseshoe arch");
-    expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("never bent, fused or twisted");
-    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("natural horizontal reading");
-    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("upward crescent cradle");
-    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("never stacked");
+    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("belt bar");
+    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("left to right");
+    expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("three-prong livestock crown");
+    expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("bold circular forged pearl tips");
+    expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("symmetrical open omega horseshoe arch");
+    expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("outward flared feet");
+    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("anchored seamlessly");
+    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("crescent moon cradle");
     expect(reasonByArchetype.get("ARQ_SELLO_ANCLA")).toContain("media luna ascendente");
     expect(reasonByArchetype.get("ARQ_SELLO_ANCLA")).not.toMatch(/vertical apilada|iniciales apiladas/i);
     expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).not.toMatch(/reflected|mirrored against|back[- ]to[- ]back/i);
 
     for (const prompt of result.prompts.map((item) => item.prompt)) {
       expect(words(prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(hyphenWords(prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(prompt).not.toMatch(NEGATIVE_WORDS);
       expect(SIDE_BY_SIDE_PATTERN.test(prompt)).toBe(false);
       expect(prompt).not.toMatch(BANNED);
     }
@@ -765,12 +799,12 @@ describe("director creativo V3", () => {
         sanitizedNote: sanitizeBlacksmithNote(""),
       });
       const crowned = other.prompts.find((item) => item.archetype === "ARQ_CORONA_GANADERA");
-      expect(crowned?.prompt).toContain("twenty percent of the monogram height");
-      expect(crowned?.prompt).toContain("no cross");
-      const crescent = other.prompts.find((item) => item.archetype === "ARQ_SELLO_ANCLA");
-      expect(crescent?.prompt).toContain("upward crescent cradle");
+      expect(crowned?.prompt).toContain("three-prong livestock crown");
+      expect(crowned?.prompt).not.toMatch(NEGATIVE_WORDS);
       for (const item of other.prompts) {
         expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+        expect(hyphenWords(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+        expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
         expect(item.prompt).not.toMatch(BANNED);
         expect(item.clientReasonEs).not.toMatch(/vertical apilada|apiladas/i);
         expect(item.weldBlueprint).not.toMatch(/vertical apilada|apiladas/i);
@@ -794,11 +828,13 @@ describe("director creativo V3", () => {
     expect(new Set(fallback.prompts.map((item) => item.prompt)).size).toBe(5);
     for (const item of fallback.prompts) {
       expect(item.prompt).toContain('"G"');
-      expect(item.prompt).toContain("exactly one single solitary capital letter");
+      expect(item.prompt).toContain("single upright solitary glyph");
       expect(item.prompt).not.toMatch(SINGLE_LETTER_FORBIDDEN_PATTERN);
-      expect(item.prompt).toContain('never doubled as "GG"');
+      expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
       expect(words(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
       expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+      expect(hyphenWords(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+      expect(hyphenWords(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
       expect(SIDE_BY_SIDE_PATTERN.test(item.prompt)).toBe(false);
       expect(item.weldBlueprint).not.toMatch(/segunda letra caer|segunda letra entra/i);
     }
@@ -841,10 +877,10 @@ describe("director creativo V3", () => {
 
   it("conserva el sello tipográfico de cada escuela con una sola letra", () => {
     const marker: Record<SchoolV3, RegExp> = {
-      TRADICIONAL: /Jerez|flared-serif|Roman/i,
-      MONOGRAMA: /haute-joaillerie|editorial|luxury/i,
-      HERALDICO: /lapidary|escutcheon|heraldic/i,
-      GEOMETRICO: /monoline|architectural/i,
+      TRADICIONAL: /Jerez|cattle brand|Roman/i,
+      MONOGRAMA: /haute-joaillerie|PRE stud/i,
+      HERALDICO: /lapidary|heraldic/i,
+      GEOMETRICO: /compass-and-ruler|geometric/i,
     };
     const schools = ["TRADICIONAL", "MONOGRAMA", "HERALDICO", "GEOMETRICO"] as const;
     const bySchool = new Map<SchoolV3, string[]>();
@@ -859,12 +895,14 @@ describe("director creativo V3", () => {
       expect(new Set(result.prompts.map((item) => item.weldBlueprint)).size).toBe(5);
       for (const prompt of prompts) {
         expect(prompt).toContain('"G"');
-        expect(prompt).toContain("exactly one single solitary capital letter");
-        expect(prompt).toContain('never doubled as "GG"');
+        expect(prompt).toContain("single upright solitary glyph");
+        expect(prompt).not.toMatch(NEGATIVE_WORDS);
         expect(prompt).not.toMatch(SINGLE_LETTER_FORBIDDEN_PATTERN);
         expect(prompt).toMatch(marker[school]);
         expect(words(prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
         expect(words(prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+        expect(hyphenWords(prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+        expect(hyphenWords(prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
         expect(SIDE_BY_SIDE_PATTERN.test(prompt)).toBe(false);
       }
     }
@@ -920,23 +958,66 @@ describe("director creativo V3", () => {
     expect(fallback.prompts).toHaveLength(5);
   });
 
-  it("no rechaza CORONA ni CRUZ por menciones negativas tipo no cross o no crown", async () => {
+  it("purga palabras negativas de Recraft V4 incluso cuando Gemini envía no cross y acepta CORONA positiva pura", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     directorState.response = geminiResponse((proposal) => {
       if (proposal.archetype === "ARQ_CORONA_GANADERA") {
         return {
           ...proposal,
-          prompt: `${styleAnchor("AB", "HERALDICO")}, monumental intact capitals beneath a minimal traditional three-prong Spanish ranch crown with small round ball finials, no cross.`,
+          prompt: `${styleAnchor("AB", "HERALDICO")}, monumental intact capitals beneath a three-prong Spanish ranch crown with round pearl tips, no cross.`,
         };
       }
       return proposal;
     });
-    const coronaResult = await directStructures({
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const primedResult = await directStructures({
       request: { ...request, school: "HERALDICO", finial: "CORONA" },
       sanitizedNote: sanitizeBlacksmithNote(""),
     });
-    expect(coronaResult.source).toBe("gemini");
-    expect(coronaResult.geminiProposals).toBe(5);
+    const log = info.mock.calls.map((call) => String(call[0])).join(" ");
+    info.mockRestore();
+    expect(log).toContain("2:negative_word_priming");
+    expect(primedResult.prompts[2].prompt).not.toMatch(NEGATIVE_WORDS);
+
+    directorState.response = geminiResponse((proposal) => {
+      if (proposal.archetype === "ARQ_CORONA_GANADERA") {
+        return {
+          ...proposal,
+          prompt: `${styleAnchor("AB", "HERALDICO")}, welded tangentially beneath an open three-prong livestock crown with bold circular forged pearl tips, ample space.`,
+        };
+      }
+      return proposal;
+    });
+    const cleanResult = await directStructures({
+      request: { ...request, school: "HERALDICO", finial: "CORONA" },
+      sanitizedNote: sanitizeBlacksmithNote(""),
+    });
+    expect(cleanResult.source).toBe("gemini");
+    expect(cleanResult.geminiProposals).toBe(5);
+    expect(cleanResult.prompts[2].prompt).not.toMatch(NEGATIVE_WORDS);
+  });
+
+  it("garantiza 0 % palabras negativas y doble conteo 28-48 en las 4 escuelas x 5 arquetipos x 1-3 iniciales x 6 remates", () => {
+    const schools = ["TRADICIONAL", "MONOGRAMA", "HERALDICO", "GEOMETRICO"] as const;
+    const finials = ["AUTO", "NONE", "CORONA", "CRUZ", "ESPUELA", "ANCLA"] as const;
+    for (const initials of ["R", "MS", "JGA"]) {
+      for (const school of schools) {
+        for (const finial of finials) {
+          const req = forgeSessionRequestSchema.parse({ ...request, initials, school, finial });
+          const res = buildFallbackDirector({ request: req, sanitizedNote: sanitizeBlacksmithNote("") });
+          expect(res.prompts).toHaveLength(5);
+          expect(new Set(res.prompts.map((item) => item.prompt)).size).toBe(5);
+          for (const item of res.prompts) {
+            expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
+            expect(item.prompt).not.toMatch(/CIFRA_APILADA|COLUMNA_APILADA/i);
+            expect(words(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+            expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+            expect(hyphenWords(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
+            expect(hyphenWords(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+          }
+        }
+      }
+    }
   });
 
   it("acepta diseños originales no repetitivos en ARQ_SELLO_ANCLA propuestos por Gemini", async () => {

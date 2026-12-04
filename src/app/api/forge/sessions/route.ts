@@ -64,8 +64,15 @@ const REFERENCE_IMAGE_SIZE_ERROR = "La referencia supera los 2 MB. Adjunta una i
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const BASE64_MAX_LENGTH = Math.ceil((REFERENCE_IMAGE_MAX_BYTES * 4) / 3) + 4;
-const BORDERLINE_GATE_FLAGS: readonly string[] = ["finial_contradiction", "broken_frame"];
+const BORDERLINE_GATE_FLAGS: readonly string[] = [
+  "finial_contradiction",
+  "broken_frame",
+  "ornament_disconnected_or_off_canon",
+  "unforgeable_micro_geometry",
+];
 const SEVERE_GATE_FLAGS: readonly string[] = [
+  "amputated_or_stacked_letter",
+  "pierced_curve",
   "animal",
   "not_flat",
   "logo",

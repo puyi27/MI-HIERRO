@@ -27,23 +27,23 @@ export const CANON_GLOBAL_RULES = {
 export const CANON_DIRECTIVES = [
   {
     es: "Elegancia ecuestre y sastrería clásica española: hierro ganadero de Jerez y Sevilla, sobrio, noble y proporcionado.",
-    en: "Classic Spanish equestrian and ranching branding iron elegance: sober Jerez and Seville heritage craft, noble proportions and refined clean strokes.",
+    en: "Classic Spanish equestrian and ranching branding iron craft: sober Jerez and Seville heritage, noble proportions and refined clean strokes.",
   },
   {
-    es: "Tinta plana negra #000000 sobre fondo blanco #FFFFFF, sin grises, degradados ni sombras.",
-    en: "Flat solid black #000000 ink on pure white #FFFFFF background, no greys, gradients or shadows.",
+    es: "Tinta plana negra #000000 sobre fondo blanco #FFFFFF, con máximo contraste bicromático.",
+    en: "Flat pure black #000000 ink on pure white #FFFFFF background, solid high-contrast monochrome.",
   },
   {
     es: "Grosor de trazo uniforme y margen blanco generoso en todo el perímetro.",
-    en: "Uniform clean bar thickness, generous white margin on every side.",
+    en: "Uniform wrought-iron bar thickness and generous white margin on every side.",
   },
   {
-    es: "Lectura estricta de izquierda a derecha, anatomía intacta de las letras y jamás espejadas.",
-    en: "Strict left-to-right reading of intact classic letterforms, never mirrored, bent or amputated.",
+    es: "Lectura estricta de izquierda a derecha con anatomía intacta y erguida de las letras.",
+    en: "Strict left-to-right horizontal reading of upright intact classic letterforms.",
   },
   {
-    es: "Un único gesto arquitectónico elegante por marca, sin puntas bifurcadas ni estética rúnica o tribal.",
-    en: "One single clean architectural gesture per mark, classic flared or clean terminals, no forked tips, no split Y-shaped serifs, no runic or tribal spikes.",
+    es: "Un único gesto arquitectónico elegante por marca, con pies acampanados de yunque y terminales limpios.",
+    en: "One single clean architectural gesture per mark, flared anvil feet and clean hammer-forged terminals.",
   },
 ] as const;
 
@@ -89,47 +89,65 @@ export interface CanonStructure {
 export const TAURINE_STRUCTURES: Record<StructureV3, CanonStructure> = {
   ASTA_COMPARTIDA: {
     code: "ASTA_COMPARTIDA",
-    nameEs: "Monograma de eje clásico",
-    nameEn: "Classic shared-axis monogram",
-    geometryEs: "Iniciales estilizadas de proporciones nobles unidas con sutileza por una serifa o eje natural, sin deformar ninguna letra.",
-    geometryEn: "Stylized capitals of noble proportion subtly joined along a natural shared axis with intact silhouettes.",
+    nameEs: "Monograma de asta o faja",
+    nameEn: "Shared-stem or welded belt monogram",
+    geometryEs:
+      "Iniciales erguidas en lectura izquierda a derecha unidas por asta compartida o faja horizontal soldada a media altura con pies acampanados de yunque.",
+    geometryEn:
+      "Upright capitals reading left to right joined by a shared stem or welded mid-height horizontal belt bar with flared anvil feet.",
   },
   MONOGRAMA_ENLAZADO: {
     code: "MONOGRAMA_ENLAZADO",
-    nameEs: "Monograma enlazado clásico",
-    nameEn: "Classic linked monogram",
-    geometryEs: "Ligadura limpia y proporcionada tipo sello ecuestre de lujo, con un único cruce armónico y sin marco.",
-    geometryEn: "Clean luxury equestrian-seal ligature with at most one harmonic intersection, generous air and no frame.",
+    nameEs: "Monograma enlazado armónico",
+    nameEn: "Harmonic forged ligature",
+    geometryEs:
+      "Ligadura continua de herrero mediante puente basal acampanado, serifa superior corrida o abrazo tangencial por el lomo respetando curvas íntegras.",
+    geometryEn:
+      "Harmonic wrought-iron ligature united via continuous lower forged bridge, upper serif bridge or dorsal mid-flank tangency.",
   },
   CORONA_GANADERA: {
     code: "CORONA_GANADERA",
-    nameEs: "Hierro coronado tradicional",
-    nameEn: "Traditionally crowned iron",
-    geometryEs: "Iniciales monumentales intactas con remate fino al 20 % flotando con respiro limpio arriba.",
-    geometryEn: "Monumental intact capitals beneath a fine small three-prong ranch coronet floating cleanly above.",
+    nameEs: "Hierro con remate superior",
+    nameEn: "Crowned cattle brand",
+    geometryEs:
+      "Iniciales soldadas tangencialmente rematadas en eje cenital por corona ganadera abierta de tres puntas con perlas gruesas o cruz de forja.",
+    geometryEn:
+      "Tangentially welded capitals crowned centrally above by an open three-prong livestock crown with bold circular forged pearl tips.",
   },
   ARCO_FORJA: {
     code: "ARCO_FORJA",
-    nameEs: "Hierro en herradura clásica",
-    nameEn: "Classic horseshoe cradle iron",
-    geometryEs: "Iniciales limpias e intactas centradas con respiro dentro de una herradura abierta clásica y simétrica, sin retorcer las letras.",
-    geometryEn: "Intact clean capitals centered with breathing space inside one fine symmetrical open horseshoe arch.",
+    nameEs: "Hierro en herradura o arco",
+    nameEn: "Open omega horseshoe arch",
+    geometryEs:
+      "Iniciales compactas unidas en base centradas con holgura dentro de una herradura clásica omega abierta de pies acampanados hacia fuera.",
+    geometryEn:
+      "Compact joined capitals framed with ample crisp negative space by a symmetrical open omega horseshoe arch with outward flared feet.",
   },
   SELLO_ANCLA: {
     code: "SELLO_ANCLA",
-    nameEs: "Hierro con media luna clásica",
-    nameEn: "Classic crescent-cradle iron",
-    geometryEs: "Monograma limpio en lectura horizontal natural asentado con aire sobre una fina media luna ascendente y simétrica debajo.",
-    geometryEn: "Horizontal left-to-right clean monogram resting with air above one thin elegant upward crescent cradle underneath.",
+    nameEs: "Hierro con soporte ancla",
+    nameEn: "Welded crescent cradle and anchor",
+    geometryEs:
+      "Pies inferiores de las iniciales soldados tangencialmente sin aire sobre una media luna ascendente andaluza o ancla abierta de dos puntas.",
+    geometryEn:
+      "Lower feet welded seamlessly onto an upward-curving crescent moon cradle base with flared horn tips or open two-prong anchor.",
   },
 };
 
+export const ORTHOGONAL_ARCHETYPE_SLOTS = {
+  ARQ_ASTA_FAJA: "ARQ_ASTA_COMPARTIDA",
+  ARQ_ENLAZADO_ARMONICO: "ARQ_MONOGRAMA_ENLAZADO",
+  ARQ_REMATE_SUPERIOR: "ARQ_CORONA_GANADERA",
+  ARQ_HERRADURA_ARCO: "ARQ_ARCO_FORJA",
+  ARQ_SOPORTE_ANCLA: "ARQ_SELLO_ANCLA",
+} as const satisfies Record<string, ArchetypeV3>;
+
 export const WELD_ARCHITECTURE_CODES = [
   "EJE_COMPARTIDO",
-  "COLUMNA_APILADA",
   "ENTRELAZADO",
   "CUSPIDE_CORONADA",
   "ARCO_INTEGRADO",
+  "SOPORTE_ANCLA",
 ] as const;
 
 export type WeldArchitectureCode = (typeof WELD_ARCHITECTURE_CODES)[number];
@@ -149,73 +167,73 @@ export interface WeldArchitecture {
 export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
   ARQ_ASTA_COMPARTIDA: {
     code: "EJE_COMPARTIDO",
-    nameEs: "Monograma de eje clásico",
-    nameEn: "Classic noble shared-axis monogram",
+    nameEs: "Monograma de asta o faja",
+    nameEn: "Shared-stem or welded belt monogram",
     blueprintEs:
-      "Iniciales estilizadas de proporciones nobles unidas sutilmente por una serifa o eje natural en lectura horizontal izquierda a derecha, manteniendo intacta cada letra.",
+      "Iniciales estilizadas erguidas en lectura izquierda a derecha unidas por asta compartida o faja horizontal soldada a media altura con pies acampanados.",
     blueprintEn:
-      "Stylized capitals of noble equestrian proportion subtly joined through a shared natural serif axis, reading left-to-right with intact letterforms.",
+      "Upright Roman capitals reading left to right united by a shared upright stem or welded mid-height horizontal belt bar with flared anvil feet.",
     clauseEn:
-      "tightly welded Roman capitals fused on one natural serif axis, flared feet, left-to-right, never mirrored, no frame",
-    fabricationEn: "subtle serif alignment keeps the noble capitals connected cleanly in one balanced piece",
-    signature: /natural (?:serif )?axis|shared (?:clean |natural )?axis|shared stem|stepped interlock|subtle(?:ly)? (?:linked|joined)|noble frame|circular ring/i,
-    clientReasonEs: "Iniciales de proporciones nobles unidas sutilmente por un eje natural, sin forzar ni deformar la letra.",
+      "welded capitals reading left to right, joined by mid-height horizontal belt bar or shared stem, flared anvil feet",
+    fabricationEn: "continuous belt weld or shared axis preserves wide open counters for clean hot branding",
+    signature: /belt bar|shared (?:upright |vertical |diagonal |central )?(?:stem|axis|shaft|bar)|parallel diagonal|spear-point|ruler/i,
+    clientReasonEs: "Iniciales erguidas unidas por faja horizontal soldada o asta compartida con pies acampanados de yunque.",
   },
   ARQ_MONOGRAMA_ENLAZADO: {
     code: "ENTRELAZADO",
-    nameEs: "Monograma enlazado clásico",
-    nameEn: "Classic luxury equestrian seal",
+    nameEs: "Monograma enlazado armónico",
+    nameEn: "Harmonic forged ligature",
     blueprintEs:
-      "Ligadura limpia y proporcionada tipo sello ecuestre de lujo con un único cruce armónico y contraformas abiertas y generosas, sin marco.",
+      "Ligadura continua de herrero mediante puente basal acampanado, serifa corrida o abrazo tangencial por el lomo respetando curvas íntegras.",
     blueprintEn:
-      "Clean proportioned luxury equestrian-seal ligature with one harmonic crossing, generous open counters, intact letters and no frame.",
+      "Harmonic wrought-iron ligature united via continuous lower forged bridge, upper serif bridge or dorsal mid-flank tangency.",
     clauseEn:
-      "clean luxury equestrian-seal monogram, capitals intertwined through one harmonic crossing, open counters, intact letters, no frame",
-    fabricationEn: "one clean harmonic intersection preserves open counters and balanced fabrication weight",
-    signature: /intertwined|interlock|harmonic crossing|scrolls|lozenge|diamond|45-degree bevel|graceful/i,
-    clientReasonEs: "Ligadura limpia y proporcionada tipo sello ecuestre de lujo, con un único cruce armónico.",
+      "welded capitals reading left to right via continuous lower forged bridge welded tangentially, flared anvil feet, open counters",
+    fabricationEn: "single tangential weld keeps curved and vertical strokes intact with ample anti-blotch clearance",
+    signature: /forged bridge|spur-bridge|tangential|dorsal|scroll|concentric|angular bridge|ligature|intertwined/i,
+    clientReasonEs: "Ligadura continua de herrero mediante puente soldado y abrazo tangencial con curvas íntegras.",
   },
   ARQ_CORONA_GANADERA: {
     code: "CUSPIDE_CORONADA",
-    nameEs: "Monograma de remate noble",
-    nameEn: "Monumental capitals with floating finial",
+    nameEs: "Hierro con remate superior",
+    nameEn: "Crowned cattle brand",
     blueprintEs:
-      "Iniciales monumentales intactas con el remate elegido al veinte por ciento de la altura flotando con respiro limpio arriba, y base limpia.",
+      "Iniciales soldadas tangencialmente rematadas arriba en eje cenital por corona ganadera abierta de tres puntas con perlas circulares o cruz de forja.",
     blueprintEn:
-      "Monumental intact capitals beneath a fine small top finial at twenty percent height floating with clean breathing room above and a clean base.",
+      "Tangentially welded capitals crowned centrally above by an open three-prong livestock crown with bold circular forged pearl tips.",
     clauseEn:
-      "monumental intact capitals, small fine three-prong coronet with tiny dots at twenty percent of the monogram height, never oversized, clean base",
-    fabricationEn: "clean breathing space separates the intact monumental letters from the centered fine top finial",
-    signature: /crown|finial|three-prong|two-bar cross|iron cross|coronet|pure silhouette|clean base|upper apex/i,
-    clientReasonEs: "Iniciales monumentales intactas con remate fino flotando arriba con aire limpio y equilibrado.",
+      "welded capitals topped centrally above by an open three-prong livestock crown with bold circular forged pearl tips",
+    fabricationEn: "pearl tips sized to 1.35-1.65x bar thickness keep full crisp definition at both 14 mm and 100 mm",
+    signature: /three-prong|livestock crown|coronet|diadem|forged cross|cross-potent|spear|monumental upright forged/i,
+    clientReasonEs: "Iniciales soldadas rematadas en eje cenital por corona ganadera de tres puntas perladas y holgura limpia.",
   },
   ARQ_ARCO_FORJA: {
     code: "ARCO_INTEGRADO",
-    nameEs: "Hierro en herradura clásica",
-    nameEn: "Classic horseshoe cradle",
+    nameEs: "Hierro en herradura o arco",
+    nameEn: "Open omega horseshoe arch",
     blueprintEs:
-      "Las iniciales limpias e intactas se centran con respiro generoso dentro de una herradura clásica abierta y perfectamente simétrica, sin retorcer ni fusionar las letras.",
+      "Iniciales compactas unidas en base centradas con holgura dentro de una herradura clásica omega abierta con pies acampanados hacia fuera.",
     blueprintEn:
-      "Intact clean capitals centered with generous breathing room inside a classic open symmetrical horseshoe arch, letters never bent or distorted.",
+      "Compact joined capitals framed inside a symmetrical open omega horseshoe arch with outward flared feet and ample crisp negative space.",
     clauseEn:
-      "tightly welded capitals joined at base inside one symmetrical open horseshoe arch, outward-flared feet, never bent, fused or twisted",
-    fabricationEn: "open breathing space around the joined capitals keeps the symmetrical omega horseshoe arch crisp at every scale",
-    signature: /horseshoe|semicircular|arch|oval curve|circular ring|cartouche/i,
-    clientReasonEs: "Iniciales intactas centradas con respiro dentro de una herradura clásica abierta y simétrica.",
+      "symmetrical open omega horseshoe arch with outward flared feet framing compact capitals joined at base, ample crisp negative space",
+    fabricationEn: "generous 1.8x bar-width perimeter air inside the open omega prevents thermal blotching",
+    signature: /horseshoe|omega|oval|cartouche|conopial|semicircular|arch/i,
+    clientReasonEs: "Iniciales unidas en base y abrazadas con amplia luz interior por una herradura abierta de pies acampanados.",
   },
   ARQ_SELLO_ANCLA: {
-    code: "COLUMNA_APILADA",
-    nameEs: "Hierro con media luna clásica",
-    nameEn: "Classic upward crescent cradle",
+    code: "SOPORTE_ANCLA",
+    nameEs: "Hierro con soporte ancla",
+    nameEn: "Welded crescent cradle and anchor",
     blueprintEs:
-      "El monograma limpio en lectura horizontal natural se asienta con aire sobre una fina media luna ascendente elegante y simétrica debajo, al estilo de la ganadería andaluza.",
+      "Los pies inferiores y curvas basales se sueldan tangencialmente sin aire sobre una media luna ascendente andaluza o ancla abierta de dos puntas.",
     blueprintEn:
-      "Clean horizontal monogram reading left-to-right poised with breathing air above one thin symmetrical upward crescent cradle underneath, never stacked.",
+      "Lower feet welded seamlessly onto an upward-curving crescent moon cradle base with flared horn tips or open two-prong anchor.",
     clauseEn:
-      "tightly welded capitals in natural horizontal reading, flared feet, poised over one wide upward crescent cradle, never stacked",
-    fabricationEn: "the thin upward crescent cradle balances smoothly beneath the horizontal monogram with crisp open clearance",
-    signature: /crescent|cradle|hexagonal/i,
-    clientReasonEs: "Monograma horizontal limpio asentado con aire sobre una fina media luna ascendente de ganadería andaluza.",
+      "welded capitals reading left to right anchored seamlessly onto an upward-curving crescent moon cradle with flared crescent tips",
+    fabricationEn: "seamless basal weld removes disconnected floating elements and strengthens casting bridges",
+    signature: /crescent moon cradle|stirrup|spur yoke|anchor|escutcheon bracket|anvil square|semicircle cradle/i,
+    clientReasonEs: "Pies soldados directamente sobre una media luna ascendente andaluza de puntas acampanadas sin piezas sueltas.",
   },
 };
 
@@ -292,12 +310,12 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
   MONOGRAMA: {
     ARQ_ASTA_COMPARTIDA: {
       clauseEn:
-        "fluid haute-joaillerie capitals subtly linked on one natural axis, graceful curves, intact anatomy, generous air, no frame",
+        "slender shared upright shaft linking tall stately proportions, elongated flared terminals, wide open counters",
       signatures: [WELD_ARCHITECTURES.ARQ_ASTA_COMPARTIDA.signature],
     },
     ARQ_MONOGRAMA_ENLAZADO: {
       clauseEn:
-        "editorial jewelry monogram, fluid capitals intertwined at one harmonic crossing, generous open counters, intact forms, no frame",
+        "fluid ascending spur-bridge ligature sweeping smoothly from foot to curve with crisp tangency, elongated flared terminals",
       signatures: [WELD_ARCHITECTURES.ARQ_MONOGRAMA_ENLAZADO.signature],
     },
     ARQ_CORONA_GANADERA: {
@@ -306,24 +324,24 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
     },
     ARQ_ARCO_FORJA: {
       clauseEn:
-        "clean editorial capitals centered with breathing space inside a thin open oval curve, intact forms, never touching",
-      signatures: [/oval curve|horseshoe|arch/i],
+        "compact capitals centered with ample air inside a tall slender open vertical oval arch, flared feet",
+      signatures: [/oval|horseshoe|arch/i],
     },
     ARQ_SELLO_ANCLA: {
       clauseEn:
-        "editorial monogram in natural horizontal reading poised with clear gap above one wide thin single-stroke upward crescent cradle spanning beneath all letters, no frame",
+        "reading left to right, lower feet welded seamlessly onto a stylized vaquero stirrup and open spur yoke",
       signatures: [WELD_ARCHITECTURES.ARQ_SELLO_ANCLA.signature],
     },
   },
   HERALDICO: {
     ARQ_ASTA_COMPARTIDA: {
       clauseEn:
-        "solemn lapidary capitals subtly joined on one natural axis, centered inside a thin open wire escutcheon contour",
-      signatures: [WELD_ARCHITECTURES.ARQ_ASTA_COMPARTIDA.signature, /escutcheon/i],
+        "upright central spear-point shaft unifying capitals left to right, scrolled forged terminals, open counters",
+      signatures: [WELD_ARCHITECTURES.ARQ_ASTA_COMPARTIDA.signature, /spear-point/i],
     },
     ARQ_MONOGRAMA_ENLAZADO: {
       clauseEn:
-        "noble lapidary capitals intertwined at one harmonic crossing, flanked by two thin symmetrical classic scrolls, open margins",
+        "refined single-wire linked cipher with crisp open forged scroll volute at waist, flared anvil feet",
       signatures: [WELD_ARCHITECTURES.ARQ_MONOGRAMA_ENLAZADO.signature, /scroll/i],
     },
     ARQ_CORONA_GANADERA: {
@@ -332,25 +350,25 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
     },
     ARQ_ARCO_FORJA: {
       clauseEn:
-        "noble lapidary capitals centered with air inside a symmetrical open horseshoe arch with thin heraldic cartouche outline",
-      signatures: [/horseshoe|arch/i, /cartouche/i],
+        "framed cleanly with generous air inside a single-wire open heraldic cartouche with scrolled open base",
+      signatures: [/horseshoe|arch|cartouche/i],
     },
     ARQ_SELLO_ANCLA: {
       clauseEn:
-        "lapidary capitals in natural horizontal reading balanced with clear gap above one wide single-stroke symmetrical upward crescent cradle spanning underneath, never hollow boat",
+        "reading left to right, welded seamlessly onto a lower open heraldic anchor bracket with scrolled outward tips",
       signatures: [WELD_ARCHITECTURES.ARQ_SELLO_ANCLA.signature],
     },
   },
   GEOMETRICO: {
     ARQ_ASTA_COMPARTIDA: {
       clauseEn:
-        "architectural monoline capitals aligned along one shared axis, crisp angles, centered inside a thin open circular ring",
-      signatures: [WELD_ARCHITECTURES.ARQ_ASTA_COMPARTIDA.signature, /circular ring/i],
+        "compass-and-ruler alignment sharing a straight central axis or horizontal belt bar with blunt flared wedge ends",
+      signatures: [WELD_ARCHITECTURES.ARQ_ASTA_COMPARTIDA.signature, /blunt flared wedge/i],
     },
     ARQ_MONOGRAMA_ENLAZADO: {
       clauseEn:
-        "monoline capitals interlocked at one crisp geometric crossing inside a thin open diamond contour, generous white space",
-      signatures: [WELD_ARCHITECTURES.ARQ_MONOGRAMA_ENLAZADO.signature, /diamond/i],
+        "calibrated 45-degree angular bridge and concentric circular arc tangency uniting capitals left to right, open counters",
+      signatures: [WELD_ARCHITECTURES.ARQ_MONOGRAMA_ENLAZADO.signature, /concentric/i],
     },
     ARQ_CORONA_GANADERA: {
       clauseEn: WELD_ARCHITECTURES.ARQ_CORONA_GANADERA.clauseEn,
@@ -358,12 +376,12 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
     },
     ARQ_ARCO_FORJA: {
       clauseEn:
-        "pure monoline capitals centered cleanly inside one uniform symmetrical semicircular horseshoe arch, generous clearance, never touching",
-      signatures: [/horseshoe|arch/i, /symmetrical/i],
+        "uniform semicircular open omega arch with square anvil feet framing capitals joined at base, open counters",
+      signatures: [/horseshoe|arch|omega/i],
     },
     ARQ_SELLO_ANCLA: {
       clauseEn:
-        "monoline capitals in horizontal left-to-right alignment resting with clear gap above one wide uniform single-stroke upward crescent cradle spanning evenly under all letters",
+        "reading left to right, lower feet welded seamlessly onto an inverted anvil square wedge or compass semicircle cradle",
       signatures: [WELD_ARCHITECTURES.ARQ_SELLO_ANCLA.signature],
     },
   },
@@ -387,14 +405,14 @@ export function letterDuplicationPattern(initials: string): RegExp {
 }
 
 export function singleLetterBan(initials: string): string {
-  return `exactly one single solitary capital letter "${initials}", never duplicated, never repeated twice, never doubled as "${initials}${initials}"`;
+  return `single upright forged uppercase "${initials}", solitary monumental glyph, ample crisp negative space`;
 }
 
 const SINGLE_SCHOOL_ANCHOR_LEADS: Record<SchoolV3, string> = {
-  TRADICIONAL: "Spanish Jerez ranch branding iron, noble Roman flared-serif",
-  MONOGRAMA: "Spanish editorial luxury monogram seal, fluid haute-joaillerie",
-  HERALDICO: "Spanish noble lapidary branding iron, solemn Roman",
-  GEOMETRICO: "Spanish architectural ranch iron, pure monoline",
+  TRADICIONAL: "Flat pure black #000000 Spanish cattle brand, Jerez forged",
+  MONOGRAMA: "Flat solid black #000000 Spanish PRE stud brand, haute-joaillerie",
+  HERALDICO: "Flat pure black #000000 Spanish rural heraldic brand, lapidary",
+  GEOMETRICO: "Flat solid black #000000 minimalist geometric Spanish brand, forged",
 };
 
 const SINGLE_SCHOOL_FORMS: Record<
@@ -402,77 +420,101 @@ const SINGLE_SCHOOL_FORMS: Record<
   Record<Exclude<ArchetypeV3, "ARQ_CORONA_GANADERA">, string>
 > = {
   TRADICIONAL: {
-    ARQ_ASTA_COMPARTIDA: "forged vertical anchor shaft, flared open feet, curved hook terminals",
-    ARQ_MONOGRAMA_ENLAZADO: "sweeping forged spur-tail flourish, flared open Roman feet, crisp bar",
-    ARQ_ARCO_FORJA: "centered inside an open omega wrought-iron arch with flared feet",
-    ARQ_SELLO_ANCLA: "poised cleanly above one wide single-stroke upward crescent cradle underneath",
+    ARQ_ASTA_COMPARTIDA:
+      "vertical stem extending upward into a crisp spear-point finial, flared anvil feet, wide open counters",
+    ARQ_MONOGRAMA_ENLAZADO:
+      "right leg or base curving outward into a spur-hook terminal and lateral mid-height anvil belt wedge",
+    ARQ_ARCO_FORJA:
+      "symmetrical open omega horseshoe arch with outward flared feet cradling the solitary letter, ample air",
+    ARQ_SELLO_ANCLA:
+      "lower feet welded seamlessly onto an upward-curving crescent moon cradle base with flared crescent tips",
   },
   MONOGRAMA: {
-    ARQ_ASTA_COMPARTIDA: "monumental editorial letter anchored to one flared vertical forged shaft",
-    ARQ_MONOGRAMA_ENLAZADO: "sweeping forged ribbon loop and curved hook flourish, open counters",
-    ARQ_ARCO_FORJA: "centered with breathing space inside one open oval wrought-iron ring",
-    ARQ_SELLO_ANCLA: "poised with air above one wide hairline upward crescent cradle",
+    ARQ_ASTA_COMPARTIDA:
+      "stately letter anchored to an elongated upright spear shaft with elongated flared terminals, open counters",
+    ARQ_MONOGRAMA_ENLAZADO:
+      "curving cleanly at foot into a sweeping ascending spur-hook loop with elongated flared terminals",
+    ARQ_ARCO_FORJA:
+      "centered with ample crisp negative space inside a slender tall open oval wrought-iron loop",
+    ARQ_SELLO_ANCLA:
+      "lower feet welded seamlessly onto a stylized vaquero stirrup and symmetrical open spur yoke below",
   },
   HERALDICO: {
-    ARQ_ASTA_COMPARTIDA: "solemn lapidary letter inside one open wire escutcheon, hook feet",
-    ARQ_MONOGRAMA_ENLAZADO: "lapidary letter flanked by symmetrical forged scrolls, open heraldic lozenge",
-    ARQ_ARCO_FORJA: "centered inside an open omega arch with heraldic cartouche outline",
-    ARQ_SELLO_ANCLA: "lapidary letter balanced above one symmetrical heraldic anchor scroll cradle",
+    ARQ_ASTA_COMPARTIDA:
+      "solemn glyph crossed cleanly on an upright central spear-point shaft, scrolled terminals, open counters",
+    ARQ_MONOGRAMA_ENLAZADO:
+      "accented with a discrete single-wire scrolled spur volute at waist and wide open negative space",
+    ARQ_ARCO_FORJA:
+      "framed cleanly with ample white interior clearance inside a single-wire open heraldic cartouche with scrolled base",
+    ARQ_SELLO_ANCLA:
+      "welded seamlessly at base onto an open two-prong heraldic anchor with outward scrolled tips",
   },
   GEOMETRICO: {
-    ARQ_ASTA_COMPARTIDA: "architectural monoline letter crossed cleanly by one beveled datum bar",
-    ARQ_MONOGRAMA_ENLAZADO: "monoline geometric letter with chamfered yoke and forged spur-tail terminal",
-    ARQ_ARCO_FORJA: "centered with clearance inside one open omega ring, flared tips",
-    ARQ_SELLO_ANCLA: "monoline letter inscribed cleanly inside one thin uniform hexagonal collar",
+    ARQ_ASTA_COMPARTIDA:
+      "blunt flared wedge ends with a crisp horizontal square belt bar ending in a leftward anvil cross-tick",
+    ARQ_MONOGRAMA_ENLAZADO:
+      "calibrated circular precision accented by a clean 45-degree forged spur wedge and wide open counter",
+    ARQ_ARCO_FORJA:
+      "centered cleanly inside a semicircular open omega arch with square horizontal anvil feet, ample air",
+    ARQ_SELLO_ANCLA:
+      "welded seamlessly onto an inverted anvil square base or rectilinear two-prong open anchor below",
   },
 };
 
 const SINGLE_SCHOOL_FINIAL_FORMS: Record<SchoolV3, Record<FinialChoiceV3, string>> = {
   TRADICIONAL: {
-    CRUZ: "small clean traditional iron cross floating cleanly above",
-    CORONA: "fine three-prong coronet at twenty percent height above, no cross",
-    AUTO: "fine three-prong coronet at twenty percent height above, no cross",
-    ESPUELA: "open symmetrical curved spur resting cleanly at the foot",
-    ANCLA: "refined symmetrical anchor base balanced cleanly under the letter",
-    NONE: "pure monumental Roman letter, generous white margin, no finial",
+    CRUZ: "topped centrally above with a small clean traditional forged cross apex, flared anvil feet",
+    CORONA:
+      "topped centrally above by an open three-prong livestock crown with bold circular forged pearl tips",
+    AUTO:
+      "topped centrally above by an open three-prong livestock crown with bold circular forged pearl tips",
+    ESPUELA: "lower feet welded seamlessly onto a symmetrical open spur yoke base, ample crisp air",
+    ANCLA: "central shaft welded downward into a symmetrical open two-prong anchor base, flared feet",
+    NONE: "monumental upright forged letter with lateral mid-height anvil belt wedge and flared anvil feet",
   },
   MONOGRAMA: {
-    CRUZ: "one hairline cross floating cleanly centered above the letter",
-    CORONA: "hairline three-prong coronet at twenty percent height above, no cross",
-    AUTO: "hairline three-prong coronet at twenty percent height above, no cross",
-    ESPUELA: "delicate curved spur resting cleanly beneath the hairline foot",
-    ANCLA: "thin symmetrical anchor base balanced beneath the letter",
-    NONE: "pure editorial hairline letter, generous air, no crown or cross",
+    CRUZ: "topped cleanly centered above with a slender forged Latin cross finial, elongated flared terminals",
+    CORONA:
+      "topped cleanly centered above by an open conopial diadem or three-prong pearl livestock crown",
+    AUTO:
+      "topped cleanly centered above by an open conopial diadem or three-prong pearl livestock crown",
+    ESPUELA: "lower sweep welded seamlessly onto a slender symmetrical open spur yoke base, open counters",
+    ANCLA: "slender upright stem continuing seamlessly into a balanced two-prong open anchor base",
+    NONE: "stately solitary vertical letter with elongated flared terminals, ample crisp negative space",
   },
   HERALDICO: {
-    CRUZ: "thin noble heraldic cross floating cleanly above a ceremonial letter",
-    CORONA: "lapidary coronet at twenty percent height floating above, no cross",
-    AUTO: "lapidary coronet at twenty percent height floating above, no cross",
-    ESPUELA: "noble symmetrical spur balanced beneath the lapidary foot",
-    ANCLA: "heraldic symmetrical anchor base balanced cleanly under the letter",
-    NONE: "solemn lapidary letter on a clean ceremonial baseline, no finial",
+    CRUZ: "topped centrally above at apex with a forged cross-potent or Santiago cross finial, open counters",
+    CORONA:
+      "topped centrally above by an open three-prong livestock crown with bold circular forged pearl tips",
+    AUTO:
+      "topped centrally above by an open three-prong livestock crown with bold circular forged pearl tips",
+    ESPUELA: "welded cleanly onto a lower heraldic spur bracket with symmetrical outward scrolled tips",
+    ANCLA: "ceremonial shaft continuing seamlessly downward into a symmetrical open two-prong heraldic anchor",
+    NONE: "solemn lapidary upright letter with flared wrought-iron serif terminals and ample white clearance",
   },
   GEOMETRICO: {
-    CRUZ: "crisp geometric cross floating cleanly above the monoline letter",
-    CORONA: "angular three-prong coronet at twenty percent height above, no cross",
-    AUTO: "angular three-prong coronet at twenty percent height above, no cross",
-    ESPUELA: "clean angular spur beneath the monoline base",
-    ANCLA: "clean angular anchor base under the monoline letter",
-    NONE: "pure monoline architectural letter, clean base, no finial",
+    CRUZ: "topped cleanly above with a crisp orthogonal forged cross-potent apex, blunt flared wedge ends",
+    CORONA:
+      "topped cleanly above by a geometric three-prong triple-disc livestock crown, blunt flared wedge ends",
+    AUTO:
+      "topped cleanly above by a geometric three-prong triple-disc livestock crown, blunt flared wedge ends",
+    ESPUELA: "lower feet welded cleanly onto a calibrated angular open spur wedge base below",
+    ANCLA: "central ruler shaft continuing seamlessly downward into a rectilinear open two-prong anchor",
+    NONE: "pure compass-and-ruler upright letter with blunt flared wedge ends and leftward anvil cross-tick",
   },
 };
 
 export function singleLetterClause(
   archetype: ArchetypeV3,
-  initials: string,
+  _initials: string,
   finial: FinialChoiceV3,
   school: SchoolV3 = "TRADICIONAL",
 ): string {
-  const ban = singleLetterBan(initials);
+  const lead = "single upright solitary glyph, crisp orthographic 2D glyph";
   if (archetype === "ARQ_CORONA_GANADERA") {
-    return `${ban}, ${SINGLE_SCHOOL_FINIAL_FORMS[school][resolveFinial(archetype, finial)]}`;
+    return `${lead}, ${SINGLE_SCHOOL_FINIAL_FORMS[school][resolveFinial(archetype, finial)]}`;
   }
-  return `${ban}, ${SINGLE_SCHOOL_FORMS[school][archetype]}`;
+  return `${lead}, ${SINGLE_SCHOOL_FORMS[school][archetype]}`;
 }
 
 const SINGLE_SCHOOL_BLUEPRINT_LEADS: Record<SchoolV3, string> = {
@@ -564,26 +606,26 @@ export function singleLetterFabrication(
 }
 
 const PAIR_SCHOOL_ANCHORS: Record<SchoolV3, string> = {
-  TRADICIONAL: "Spanish equestrian ranch branding iron, noble Roman flared-serif capitals",
-  MONOGRAMA: "Spanish luxury editorial monogram seal, fluid haute-joaillerie capitals",
-  HERALDICO: "Spanish noble lapidary branding iron, solemn Roman capitals",
-  GEOMETRICO: "Spanish architectural ranch iron, pure monoline capitals",
+  TRADICIONAL: "Flat pure black #000000 traditional Spanish cattle brand, hand-forged wrought-iron capitals",
+  MONOGRAMA: "Flat solid black #000000 Spanish PRE stud brand, haute-joaillerie wrought-iron capitals",
+  HERALDICO: "Flat pure black #000000 Spanish rural heraldic brand, lapidary wrought-iron capitals",
+  GEOMETRICO: "Flat solid black #000000 minimalist geometric Spanish brand, compass-and-ruler capitals",
 };
 
 export function styleAnchor(initials: string, school: SchoolV3 = "TRADICIONAL"): string {
   if (!isSingleLetter(initials)) {
-    return `${PAIR_SCHOOL_ANCHORS[school]} "${initials}", solid flat black #000000 on pure white #FFFFFF, uniform clean stroke`;
+    return `${PAIR_SCHOOL_ANCHORS[school]} "${initials}" on pure #FFFFFF white background, uniform bar weight`;
   }
   const lead = SINGLE_SCHOOL_ANCHOR_LEADS[school];
-  return `${lead} capital "${initials}", solid flat black #000000 on pure white #FFFFFF, uniform clean stroke`;
+  return `${lead} uppercase "${initials}" on pure #FFFFFF white background, uniform bar thickness`;
 }
 
 export const USE_CASE_FABRICATION: Record<UseCaseV3, string> = {
-  FORJA_FISICA: "clean balanced geometry with open counters wide enough to forge without filling",
+  FORJA_FISICA: "clean balanced geometry with >=1.8x wide open counters for hot-iron cattle branding",
   JOYERIA_SELLO: "legible at fourteen millimetres with smooth balanced joints and crisp clean contours",
-  MARROQUINERIA: "firm clean strokes with clear separation, no closed loops that blur when stamped into leather",
-  BORDADO_CAPOTE: "no slivers below embroidery resolution, generous stitch clearance between intact shapes",
-  DIGITAL: "crisp open shapes that stay legible at small avatar size",
+  MARROQUINERIA: "firm clean strokes with ample separation keeping leather fibers intact when stamped",
+  BORDADO_CAPOTE: "sturdy uniform cord thickness and generous stitch clearance between intact shapes",
+  DIGITAL: "crisp open shapes with uniform contrast legible at small avatar size",
 };
 
 const VERTICAL_STROKES = "BDEFHIJKLMNÑPRTU";
@@ -663,7 +705,7 @@ export const RECRAFT_V4_POSITIVE_VOCABULARY = {
   spanishAttributes: [
     "open three-prong livestock crown with bold circular forged pearl tips",
     "symmetrical open omega horseshoe arch",
-    "upward-curving crescent moon cradle base with flared horn tips",
+    "upward-curving crescent moon cradle base with flared crescent tips",
     "single-wire open heraldic cartouche with scrolled open base",
     "forged cross-potent apex",
     "crisp spear-point finial",
@@ -725,7 +767,7 @@ export function buildInitialsForgeDirective(initials: string): string {
     rules.push(
       `Pair "${initials}" with J: weld a spur-bridge or lower leg onto the upright mid-shaft of J above its sweeping bottom hook, preserving open counter clearance without heavy diamond boxes.`,
     );
-  } else if (straightOrDiag.length >= 2 && diag.includes("M") && diag.includes("V")) {
+  } else if (letters.length === 2 && letters[0] === "M" && letters[1] === "V") {
     rules.push(
       'Pair "MV": keep all four strokes of M upright (keeping M\'s vertical right leg intact rather than tilting it into V) and unite via continuous head-serif bridge, mid-height belt bar or lower forged cradle.',
     );
@@ -893,21 +935,55 @@ export const CANON_ES_EN: Record<string, string> = {
 };
 
 export const FORGEABILITY_THRESHOLDS = {
-  minStrokeRatio: 0.045,
+  minStrokeRatio: 0.058,
+  unifiedMinStrokeRatio: 0.065,
+  unifiedOptimalStrokeRatio: 0.07,
+  unifiedMaxStrokeRatio: 0.078,
   maxStrokeRatio: 0.095,
-  minClearanceMultiplier: 1.35,
+  minClearanceMultiplier: 1.5,
   clearanceMultiplier: {
-    FORJA_FISICA: 1.5,
-    MARROQUINERIA: 1.4,
-    BORDADO_CAPOTE: 1.35,
-    JOYERIA_SELLO: 1.25,
-    DIGITAL: 1.2,
+    FORJA_FISICA: 1.8,
+    MARROQUINERIA: 1.5,
+    BORDADO_CAPOTE: 1.5,
+    JOYERIA_SELLO: 1.5,
+    DIGITAL: 1.5,
   } satisfies Record<UseCaseV3, number>,
   maxStrokeVariance: 1.6,
   minInkCoverage: 0.06,
   maxInkCoverage: 0.38,
   maxConnectedComponents: 14,
   minCanvasMarginRatio: 0.12,
+} as const;
+
+export const ELEMENT_PROPORTIONS = {
+  openLivestockCrown: {
+    heightRatio: [0.24, 0.32] as const,
+    pearlDiameterMultiplier: [1.35, 1.65] as const,
+    floatingGapRatio: [0.1, 0.14] as const,
+    weldedGapRatio: 0,
+  },
+  forgedCross: {
+    heightRatio: [0.24, 0.34] as const,
+    strokeMultiplier: [0.85, 1.0] as const,
+  },
+  crescentStirrupYoke: {
+    heightRatio: [0.18, 0.26] as const,
+    floatingGapRatio: 0,
+  },
+  openAnchorTwoProng: {
+    heightRatio: [0.26, 0.35] as const,
+    floatingGapRatio: 0,
+  },
+  openArchContainer: {
+    containerHeightRatio: [1.45, 1.65] as const,
+    perimeterAirMultiplier: 1.8,
+    omegaOpeningRatio: 0.35,
+    ringThermalOpeningRatio: 0.18,
+  },
+  horizontalBeltBar: {
+    widthRatio: [0.14, 0.24] as const,
+    strokeMultiplier: [0.85, 1.0] as const,
+  },
 } as const;
 
 export const UNIFIED_MULTIUSE_THRESHOLDS = {
@@ -1027,9 +1103,9 @@ export function resolveFinial(archetype: ArchetypeV3, finial: FinialChoiceV3): F
 }
 
 export const CROSS_FINIAL_CLAUSE_EN =
-  "small clean traditional iron cross floating cleanly above the monogram";
+  "topped cleanly above with a clean traditional forged cross apex";
 
-export const CROSS_FINIAL_SHORT_CLAUSE_EN = "small clean cross floating above";
+export const CROSS_FINIAL_SHORT_CLAUSE_EN = "topped by forged cross apex";
 
 export function archetypeLabelFor(archetype: ArchetypeV3, finial: FinialChoiceV3): string {
   if (archetype === "ARQ_CORONA_GANADERA") {
@@ -1071,7 +1147,10 @@ export function proposalReasonFor(
 }
 
 export function clearanceForUseCase(useCase: UseCaseV3): number {
-  return FORGEABILITY_THRESHOLDS.clearanceMultiplier[useCase] ?? V3_USE_CASE_META[useCase].clearanceMultiplier;
+  return Math.max(
+    FORGEABILITY_THRESHOLDS.minClearanceMultiplier,
+    FORGEABILITY_THRESHOLDS.clearanceMultiplier[useCase] ?? V3_USE_CASE_META[useCase].clearanceMultiplier,
+  );
 }
 
 export function profileNuanceFor(profile: ProfileV3): CanonProfileNuance {

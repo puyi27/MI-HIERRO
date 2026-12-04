@@ -125,7 +125,7 @@ describe("Quality Gate Fase A", () => {
     expect(result.phaseA.marginBlackPixels).toBe(0);
     expect(result.phaseA.inkCoverage).toBeGreaterThan(0.06);
     expect(result.phaseA.inkCoverage).toBeLessThan(0.32);
-    expect(result.phaseA.minStrokeRatio).toBeGreaterThanOrEqual(0.045);
+    expect(result.phaseA.minStrokeRatio).toBeGreaterThanOrEqual(0.058);
     expect(result.phaseA.minStrokeRatio).toBeLessThanOrEqual(0.095);
     expect(result.forgeabilityIndex).toBeGreaterThanOrEqual(60);
     expect(result.forgeabilityIndex).toBeLessThanOrEqual(100);
@@ -151,7 +151,7 @@ describe("Quality Gate Fase A", () => {
     const hairline = canvas('<rect x="500" y="150" width="8" height="724" fill="#000000"/>');
     const result = await auditRasterPhaseA(await raster(hairline), { useCase: "FORJA_FISICA" });
     expect(result.phaseA.passed).toBe(false);
-    expect(result.phaseA.minStrokeRatio).toBeLessThan(0.045);
+    expect(result.phaseA.minStrokeRatio).toBeLessThan(0.058);
     expect(result.phaseA.reasons).toContain("trazo por debajo del mínimo forjable");
   });
 
@@ -743,5 +743,39 @@ describe("Quality Gate Fase B", () => {
     const result = await auditRasterPhaseA(await raster(crownedWithPearls), { useCase: "FORJA_FISICA" });
     expect(result.phaseA.passed).toBe(true);
     expect(result.phaseA.reasons).toEqual([]);
+  });
+
+  it("aplica las cuatro validaciones canónicas de Fase B (lettersIntact, curvesUnpierced, ornamentsIntegrated, forgeableGeometry)", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    visionState.responses = [
+      JSON.stringify(phaseBAudit({ lettersIntact: false })),
+      JSON.stringify(phaseBAudit({ curvesUnpierced: false })),
+      JSON.stringify(phaseBAudit({ ornamentsIntegrated: false })),
+      JSON.stringify(phaseBAudit({ forgeableGeometry: false })),
+      JSON.stringify(phaseBAudit()),
+    ];
+    const result = await auditRasterBatchPhaseB({
+      images: await batchImages(),
+      initials: "MS",
+      finial: "CORONA",
+      school: "TRADICIONAL",
+    });
+    expect(visionState.prompts[0]).toContain("lettersIntact");
+    expect(visionState.prompts[0]).toContain("curvesUnpierced");
+    expect(visionState.prompts[0]).toContain("ornamentsIntegrated");
+    expect(visionState.prompts[0]).toContain("forgeableGeometry");
+    expect(visionState.configs[0].maxOutputTokens).toBe(512);
+    expect(visionState.models[0]).toBe("gemini-3.5-flash-lite");
+
+    expect(result?.items[0].failedFlags).toContain("amputated_or_stacked_letter");
+    expect(result?.items[0].passed).toBe(false);
+    expect(result?.items[1].failedFlags).toContain("pierced_curve");
+    expect(result?.items[1].passed).toBe(false);
+    expect(result?.items[2].failedFlags).toContain("ornament_disconnected_or_off_canon");
+    expect(result?.items[2].passed).toBe(false);
+    expect(result?.items[3].failedFlags).toContain("unforgeable_micro_geometry");
+    expect(result?.items[3].passed).toBe(false);
+    expect(result?.items[4].passed).toBe(true);
+    expect(result?.passedCount).toBe(1);
   });
 });

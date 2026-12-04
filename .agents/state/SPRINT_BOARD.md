@@ -797,6 +797,45 @@ DEUDA ABIERTA: commit atómico cuando se autorice; validar visualmente con Recra
 SIGUIENTE PASO: probar generación real en /forjar sobre iniciales de prueba (p. ej. AB, JG, G) para contrastar las 5 nuevas composiciones
 ```
 
+## Especificación Técnica y Morfológica del Hierro Ganadero Español · 4 dic 2026
+
+Estado: **cerrado** con G1, G2 y G3 verdes. Sin tocar S2.2, Stripe, StepDelivery ni UI de `/forjar`, y sin crear commit.
+
+### Bloque 1 · `src/lib/ai/taurineCanon.ts`
+- **Tolerancias del Perfil Unificado Multiuso:** `minStrokeRatio` calibrado a `0.058` en perfil equilibrado y `0.065` en perfil unificado multiuso (ventana `0.065–0.078`, punto dulce `0.070`), `minClearanceMultiplier` a `1.50` global y `1.80` en `FORJA_FISICA`, más `ELEMENT_PROPORTIONS` canónico (corona `24%–32%`, perlas `1.35×–1.65×`, aire `10%–14%` o soldada `0%`, media luna/estribo `18%–26%` soldada `0%`, ancla `26%–35%`, herradura/omega/cartela `145%–165%` con apertura `>=35%`/`>=18%`, faja `14%–24%`).
+- **Matriz ortogonal 4×5 y purga 100 % positiva:** eliminado `COLUMNA_APILADA`/`CIFRA_APILADA` (sustituido por `SOPORTE_ANCLA` y mapeado `ORTHOGONAL_ARCHETYPE_SLOTS`), purgadas todas las cláusulas negativas de `CANON_DIRECTIVES`, `styleAnchor`, `WELD_ARCHITECTURES`, `SCHOOL_GEOMETRIES`, `SINGLE_SCHOOL_FORMS`, `SINGLE_SCHOOL_FINIAL_FORMS` y `CROSS_FINIAL_*`, garantizando **0 % palabras negativas** y **28–48 palabras** en doble conteo (espacios y separación por guiones) con vocabulario positivo `RECRAFT_V4_POSITIVE_VOCABULARY`.
+
+### Bloque 2 · `src/lib/ai/geminiDirector.ts`
+- **Matriz alfabética completa (27 letras `A–Z, Ñ`):** implementadas `ANATOMY_FAMILIES`, las 7 soluciones para recta/diagonal + curva sin asta (`MS, AS, RS, PS, CM, AM, OM, GS`), reglas de `Ñ`, letras repetidas, diagonales (`AV`), asta+diagonal (`MV`), gancho (`RJ`), 10 transformaciones para inicial única y tríos panorámicos `1.35:1–1.55:1`.
+- **Director y validadores:** `DIRECTOR_TEMPERATURE` ajustada a `0.25` conservando la cadena de modelos actual y el soporte `referenceImage` multimodal; añadidos `hyphenWordCount`, rechazo `negative_word_priming` y rechazo `western_or_corporate` en `acceptProposal`, junto a ejemplos positivos V4 en `directorSystem`.
+
+### Bloque 3 · `src/lib/ai/qualityGate.ts` y `src/app/api/forge/sessions/route.ts`
+- **Gate A y Gate B endurecidos:** exclusión de micro-perlas de corona `<2%` de tinta en el cálculo de varianza de Fase A y adición en Fase B de `lettersIntact`, `curvesUnpierced`, `ornamentsIntegrated` y `forgeableGeometry` (manteniendo `maxOutputTokens: 512`, modelo `gemini-3.5-flash-lite` y rescate únicamente de fallos no severos).
+- **Severidad en `sessions/route.ts`:** `amputated_or_stacked_letter` y `pierced_curve` bloqueados en `SEVERE_GATE_FLAGS`; `ornament_disconnected_or_off_canon` y `unforgeable_micro_geometry` en `BORDERLINE_GATE_FLAGS`; reintentos positivos `retryPromptFor` y `SEMANTIC_CACHE_VERSION` subida a `2`.
+
+### Bloque 4 · Recraft V4 y `scripts/setup-recraft-styles-v4.mjs`
+- Verificado `src/lib/ai/recraftV4Client.ts` (`style_match: "precise"`, `controls` `#000000`/`#FFFFFF`, sin `negative_prompt` ni `text_layout`).
+- Añadidos filtros `SCHOOL_EXCLUSION_PATTERNS` en `scripts/setup-recraft-styles-v4.mjs` para excluir escudos cerrados gruesos en `heraldico` y monogramas apilados/espejados en `monograma` (sin ejecutar contra la API).
+
+### Bloque 5 · Pruebas y compuertas
+- **G1:** `npx tsc --noEmit` → `0`; `npm run build` → `0`.
+- **G2:** `npx vitest run` → `0` · **34 archivos · 320 pruebas** (`tests/forge-v3-canon.test.ts`, `tests/forge-v3-director.test.ts`, `tests/forge-v3-quality.test.ts`, `tests/forge-v3-gate-retry.test.ts` ampliadas).
+- **G3:** `comments=0`, `leaks=0` (`<svg`/`<path`/`image/svg+xml`/`dangerouslySetInnerHTML`), `secrets=0`.
+
+```text
+## HANDOFF_REPORT
+AGENTE: hierro-creative-director + forge-svg-engine + forge-qa-guard
+SPRINT: 2 · implementación integral especificación morfológica V3
+ESTADO: completado y detenido (sin git commit por regla de alcance)
+RUTAS TOCADAS: src/lib/ai/taurineCanon.ts, src/lib/ai/geminiDirector.ts, src/lib/ai/qualityGate.ts, src/app/api/forge/sessions/route.ts, src/lib/forge/semanticCache.ts, scripts/setup-recraft-styles-v4.mjs, tests/forge-v3-canon.test.ts, tests/forge-v3-director.test.ts, tests/forge-v3-quality.test.ts, tests/forge-v3-gate-retry.test.ts, .agents/state/SPRINT_BOARD.md
+CAMBIOS: tolerancias 0.058/0.065 y holgura 1.50/1.80; matriz ortogonal 4x5 sin COLUMNA/CIFRA_APILADA; matriz 27 letras A-Z y Ñ con 7 soluciones de herrero y 10 transformaciones de 1 letra; purga total de palabras negativas en prompts Recraft V4 (doble conteo 28-48); temperature 0.25 conservando cadena Gemini y referenceImage; Gate B ampliado con lettersIntact, curvesUnpierced, ornamentsIntegrated y forgeableGeometry; filtros de exclusión en setup-recraft-styles-v4.mjs
+CONTRATOS AFECTADOS: V3_ARCHETYPES y UI /forjar sin cambios rotos; ORTHOGONAL_ARCHETYPE_SLOTS añadido en canon; FORGEABILITY_THRESHOLDS y SEMANTIC_CACHE_VERSION=2 actualizados; phaseBResponseSchema añade 4 booleanos opcionales compatibles hacia atrás
+COMPUERTAS: G1=0 G2=0/34 archivos/320 pruebas G3=comments:0,leaks:0,secrets:0 G4=no ejecutada G5=no ejecutada (sin commit)
+AUTORREVISIÓN: aprobada sobre canon, director, gate y script de estilos
+DEUDA ABIERTA: commit atómico cuando se autorice; regenerar style_id en producción con setup-recraft-styles-v4.mjs cuando se quiera refrescar muestras visuales
+SIGUIENTE PASO: revisar el diff local y validar en producción tras autorizar commit/deploy sobre MS, AV, RJ, R, B y ÑR
+```
+
 ## Deuda y riesgos registrados
 
 - `src/app/api/generate` y `src/lib/forge-engine` siguen siendo el motor V1; el flujo V3 no los usa. Retirarlos exige migrar pruebas y entrega premium.

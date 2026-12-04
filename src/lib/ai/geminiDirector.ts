@@ -66,9 +66,9 @@ export interface DirectorResult {
 
 export const MIN_PROMPT_WORDS = 28;
 export const MAX_PROMPT_WORDS = 48;
-export const MIN_ACCEPTED_PROMPT_WORDS = 22;
-export const MAX_ACCEPTED_PROMPT_WORDS = 55;
-export const MAX_TOLERATED_PROMPT_WORDS = 70;
+export const MIN_ACCEPTED_PROMPT_WORDS = 28;
+export const MAX_ACCEPTED_PROMPT_WORDS = 48;
+export const MAX_TOLERATED_PROMPT_WORDS = 48;
 export const DEFAULT_DIRECTOR_MODEL = "gemini-3.8-flash";
 export const DIRECTOR_FALLBACK_CHAIN = [
   "gemini-flash-lite-latest",
@@ -79,37 +79,37 @@ export const DIRECTOR_FALLBACK_CHAIN = [
 export const DIRECTOR_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 export const DIRECTOR_RETRY_BACKOFF_MS = 600;
 export const DIRECTOR_RETRYABLE_STATUSES: readonly number[] = [429, 503];
-export const DIRECTOR_TEMPERATURE = 0.68;
+export const DIRECTOR_TEMPERATURE = 0.25;
 export const DIRECTOR_MAX_OUTPUT_TOKENS = 4096;
 export const DIRECTOR_TIMEOUT_MS = 18000;
 export const DIRECTOR_THINKING_BUDGET = 512;
 export const DIRECTOR_LITE_THINKING_BUDGET = 0;
 export const DIRECTOR_REASON_MAX_LENGTH = 160;
 
-const CROWN_CLAUSE = "minimal traditional three-prong Spanish ranch crown with small round ball finials";
+const CROWN_CLAUSE = "open three-prong livestock crown with bold circular forged pearl tips";
 
 const CROWN_SCALE_GEOMETRY =
-  "full-size, small fine three-prong coronet with tiny dots at twenty percent of the monogram height, never oversized, no cross";
+  "open three-prong livestock crown with bold circular forged pearl tips above, ample white clearance";
 
 const REFERENCE_CLAUSE =
   "The client attached one reference photo or sketch. Read only its formal and structural DNA: stroke weight, proportions, the energy of a hand sketch, serif type, vertical and horizontal balance, and the style of any arch or base. Ignore every foreign initial in that image and design strictly the requested initials. Respect the chosen finial and the taurine canon. Never trace, copy or imitate a registered brand or its letters, and never import textures, photographs, 3D shading or backgrounds from the image.";
 
 const FINIAL_REQUIREMENTS: Record<FinialChoiceV3, string> = {
-  AUTO: "keep the finial of each archetype exactly as designed",
-  NONE: "no finial at all: never a crown, a coronet, a crenellated bar or a cross",
+  AUTO: "keep the canonical finial of each archetype (open three-prong livestock crown with bold circular pearl tips only on ARQ_CORONA_GANADERA)",
+  NONE: "omit all top crowns, crosses and finials completely; keep ARQ_CORONA_GANADERA as pure monumental capitals with flared anvil feet",
   CORONA:
-    "one small open curved coronet with three slender prongs tipped with tiny round dots floating cleanly above at twenty percent height, never a cross and never a mural crown",
+    "crown ARQ_CORONA_GANADERA with an open three-prong livestock crown with bold circular forged pearl tips floating 10-14% above cleanly welded capitals; never draw a mural crown, pointed king crown or cross",
   CRUZ:
-    "one small clean traditional cross floating centered cleanly above the monogram in the first and the crowned proposal, never a crown or a coronet",
-  ESPUELA: "one open symmetrical curved spur at the foot, never a crown or a cross",
-  ANCLA: "one refined symmetrical curved anchor base beneath the horizontal monogram, never a crown or a cross",
+    "crown the first and ARQ_CORONA_GANADERA proposal with a clean forged cross apex floating centered above; never draw a crown, coronet or diadem",
+  ESPUELA: "weld a symmetrical open curved spur yoke onto the foot of the monogram, keeping top area open without crown or cross",
+  ANCLA: "continue the central axis or base into an open symmetrical two-prong anchor underneath, keeping top area open without crown or cross",
 };
 
 const CROWN_LEAD: Record<SchoolV3, string> = {
-  TRADICIONAL: "monumental intact Roman capitals",
-  MONOGRAMA: "monumental intact editorial capitals",
-  HERALDICO: "monumental intact lapidary capitals",
-  GEOMETRICO: "monumental intact monoline capitals",
+  TRADICIONAL: "monumental Roman forged capitals",
+  MONOGRAMA: "stately PRE stud forged capitals",
+  HERALDICO: "solemn lapidary forged capitals",
+  GEOMETRICO: "architectural compass-and-ruler capitals",
 };
 
 const SCHOOL_DIRECTIONS: Record<SchoolV3, string> = {
@@ -127,7 +127,7 @@ const PAIR_ARCHETYPE_LINES = `- ARQ_ASTA_COMPARTIDA: unframed wrought-iron monog
 - ARQ_MONOGRAMA_ENLAZADO: harmonic wrought-iron ligature united cleanly via continuous lower foot-to-tail forged bridge, sweeping spur-bridge, extended upper head-serif bridge, or clean outer mid-flank dorsal weld preserving every stroke intact (zero vertical rod bisecting S/C/O/G/Q, zero amputated leg of M/A/N/V).
 - ARQ_CORONA_GANADERA: tangentially welded capitals fused by shared stroke, belt bar or base weld, crowned centrally above by an open three-prong livestock crown with bold circular forged pearl tips (diameter 1.35x-1.65x bar weight, clean 10-14% gap above), or clean pure welded cipher if finial NONE, keeping crown/finial off any Ñ tilde.
 - ARQ_ARCO_FORJA: compact left-to-right capitals joined cleanly at base inside the school's symmetrical open outer arch or single-wire container (symmetrical open omega horseshoe forged arch with outward-flared feet in TRADICIONAL; open tall oval or high-shoulder horseshoe in MONOGRAMA; single-wire open heraldic cartouche with scrolled open base in HERALDICO; semicircular geometric open omega with square anvil feet in GEOMETRICO), keeping wide clean air around the capitals.
-- ARQ_SELLO_ANCLA: lower feet and curves of intact left-to-right capitals welded seamlessly (zero floating detachment) onto an upward-curving crescent moon cradle base with flared horn tips, vaquero stirrup, open spur yoke, two-prong open anchor, or inverted anvil square collar.`;
+- ARQ_SELLO_ANCLA: lower feet and curves of intact left-to-right capitals welded seamlessly (zero floating detachment) onto an upward-curving crescent moon cradle base with flared crescent tips, vaquero stirrup, open spur yoke, two-prong open anchor, or inverted anvil square collar.`;
 
 const SINGLE_ARCHETYPE_LINES: Record<SchoolV3, string> = {
   TRADICIONAL: `- ARQ_ASTA_COMPARTIDA: bold wrought-iron Roman letter whose upright stem extends upward 25-30% into a crisp spear-point finial with flared anvil feet (authentic cattle-brand iron, solitary letter).
@@ -196,6 +196,18 @@ const COMPOSITION_HARD_BANS = [...SOLID_COMPOSITION_BANS, "sports logo", "sans-s
 
 const FORBIDDEN_COMPOSITION_PATTERN = new RegExp(`\\b(?:${COMPOSITION_HARD_BANS.map(escapeRegex).join("|")})\\b`, "i");
 
+const NEGATIVE_WORD_PATTERN = /\b(?:no|not|without|never|zero|avoid|none)\b/i;
+
+const WESTERN_OR_CORPORATE_PATTERN =
+  /\b(?:diamond|rafter|box\s+frame|lone\s+star|cowboy|lazy|tumbling|crazy|reverse|mirrored|stacked|hexagon|registered|trademark|sports\s+shield|crest\s+shield)\b/i;
+
+const MASTER_PROMPT_EXAMPLES = `Positive Recraft V4 reference exemplars (28-48 words, pure positive spatial ironwork, zero negative words):
+- MS TRADICIONAL Arq 1 (Belt bar): "Flat pure black #000000 monoline Spanish cattle brand on solid #FFFFFF white background, hand-forged wrought-iron uppercase M and S side by side left to right, joined by a welded mid-height horizontal belt bar meeting the S outer spine, flared anvil feet, wide open counters."
+- RJ MONOGRAMA Enlazado: "Flat pure black #000000 noble Spanish PRE stud brand on solid #FFFFFF white background, refined monoline wrought-iron uppercase R and J left to right, R diagonal leg fusing into J upright stem via welded spur-bridge, graceful sweeping J hook tail, elongated flared terminals, stately balance."
+- AV HERALDICO Hilo abierto: "Flat solid black #000000 Spanish rural heraldic brand on pure #FFFFFF white background, slender uniform forged uppercase A and V left to right sharing their central parallel diagonal iron bar, framed by a single-wire open heraldic cartouche with scrolled open base and forged cross-potent apex."
+- R TRADICIONAL Unica: "Flat pure black #000000 traditional Spanish cattle brand on solid #FFFFFF white background, single upright forged uppercase R in uniform wrought-iron bar weight, vertical stem extending upward into a crisp spear-point finial and right leg curving into a spur-hook terminal, wide open counter."
+- B GEOMETRICO Unica: "Flat solid black #000000 minimalist geometric Spanish forged brand on pure #FFFFFF white background, single uppercase B built with compass-and-ruler precision in uniform wrought-iron bar weight, vertical spine projecting into blunt flared wedge ends, two semicircular bowls meeting a crisp leftward anvil cross-tick."`;
+
 const GEOMETRY_SIGNAL_PATTERN =
   /\b(?:stem|bar|belt|bar|crossbar|beam|spine|curve|arch|horseshoe|crescent|cradle|handle|bowl|counter|terminal|serif|ligature|axis|weld|welded|interlock|intertwined|woven|thread|crossing|apex|mirror|reflected|diagonal|stepped|ring|rhombus|diamond|lozenge|hexagon|octagon|scroll|escutcheon|cartouche|border|outline|crown|coronet|finial|spur|anchor|cross|stroke|fillet|proportion|bracket|yoke|stirrup|collar|bevel|chamfer|chevron|brace|bridge|flourish|wedge|spear|lance|flank|hook|tick|diadem)\b/i;
 
@@ -220,45 +232,49 @@ function directorSystem(school: SchoolV3, hasReference = false, single = false):
 Answer with one strict JSON object: {"anatomyBrief":"...","prompts":[{"archetype":"...","weldBlueprint":"...","fabricationCheck":"...","clientReasonEs":"...","prompt":"..."}]}
 anatomyBrief: one or two sentences analysing the exact anatomy of ${single ? "the single requested capital (its stems, curves, diagonals and natural proportions)" : "the requested initials (vertical stems, open curves, diagonals and clean horizontal spacing)"} and how the client profile, use case, school, architecture, finial, stroke character and workshop note shape the forged piece.
 Return exactly five prompts, one per archetype, each used once: ${V3_ARCHETYPES.join(", ")}.
-Each prompt is 28 to 48 English words. RECRAFT V4 PURE POSITIVE GRAMMAR RULE: Recraft V4 has no negative prompt channel, so every word inside prompts[i].prompt activates its visual motif; author each prompt string using ONLY positive spatial and wrought-iron construction nouns/adjectives (${RECRAFT_V4_POSITIVE_VOCABULARY.monolineBar.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.forgedTerminals.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.weldedJoints.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.openCountersLtr.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.spanishAttributes.join(", ")}) and NEVER write negating trigger words like "no", "not", "without", "never", "zero", "avoid", or "none" inside prompts[i].prompt (except if fallback canon rules require a specific crown check).
-Open every prompt with pure bichromatic flat solid black #000000 on pure #FFFFFF white background and uniform wrought-iron bar weight (matching the given style anchor), then dedicate twenty to thirty words exclusively to ${single ? "authentic forged ironwork features integrating that solitary upright uppercase letter cleanly" : "exact blacksmith weld geometry between the requested letters, reading left to right with wide open counters and ample crisp negative space"}.
+Each prompt is 28 to 48 English words in double count (both whitespace-separated AND hyphen-split). RECRAFT V4 PURE POSITIVE GRAMMAR RULE: Recraft V4 has no negative prompt channel, so every word inside prompts[i].prompt activates its visual motif; author prompts[i].prompt using ONLY positive spatial and wrought-iron construction terms (${RECRAFT_V4_POSITIVE_VOCABULARY.monolineBar.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.forgedTerminals.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.weldedJoints.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.openCountersLtr.join(", ")}; ${RECRAFT_V4_POSITIVE_VOCABULARY.spanishAttributes.join(", ")}). Inside prompts[i].prompt, use strictly positive descriptions and omit negating trigger words (such as no, not, without, never, zero, avoid, none).
+Open every prompt with pure bichromatic flat pure black #000000 on pure #FFFFFF white background and uniform wrought-iron bar weight (matching the given style anchor), then dedicate twenty to thirty words exclusively to ${single ? "authentic forged ironwork features integrating that solitary upright uppercase letter cleanly" : "exact blacksmith weld geometry between the requested letters, reading left to right with wide open counters and ample crisp negative space"}.
 Five proposals must be five radically different orthogonal architectures — mutually exclusive layouts with zero cloned compositions:
 ${single ? SINGLE_ARCHETYPE_LINES[school] : PAIR_ARCHETYPE_LINES}
 ${single ? SINGLE_SCHOOL_DIRECTIONS[school] : SCHOOL_DIRECTIONS[school]}
 SACRED LETTER ANATOMY AND ONE ELEGANT GESTURE: follow the exact letter-family joinery in Letter forge directive below. Preserve every stem and open curve of every letter intact — never slice a stemless curved letter (C, G, O, Q, S) with a vertical rod, never amputate a leg of M, A, N, R or V, and replace plain computer fonts with flared anvil feet, continuous forged bridges, mid-height welded horizontal belt bars, tangential dorsal welds, open omega horseshoe arches with outward-flared feet, or seamless bottom crescent/stirrup welds.
-VETO ON RUNIC, FORKED OR VERTICAL STACKING: no forked tips, no split Y-shaped serifs, no runic/tribal spikes, no distorted or amputated letterforms, no vertical stacking, no inverted anchor hooks.
-${single ? "FORBIDDEN COMPOSITION: drawing the capital twice, doubling it into a repeated or mirrored glyph, or seating it on top of a solid pedestal. The mark holds one single intact glyph. Never a solid filled shield, heavy badge, esports logo, modern crest, spiky crown, king crown or battlements." : "FORBIDDEN COMPOSITION: letters stacked vertically or distorted into weird hooks, or repeated plain baseline pedestals. Never place adjacent capitals over a repeated heavy baseline. Never a solid filled shield, heavy badge, esports logo, modern crest, spiky crown, king crown or battlements."}
-weldBlueprint: the clean structural arrangement in one Spanish sentence, for example ${single ? "inicial única de anatomía intacta centrada con aire en su herradura simétrica o sobre media luna ascendente" : "iniciales intactas unidas por una serifa natural, ligadura de sello ecuestre con un único cruce, o centradas con respiro dentro de una herradura clásica"}.
-fabricationCheck: confirm real buildability for the requested use case (clean open counters for FORJA_FISICA, crisp legibility at fourteen millimetres for JOYERIA_SELLO, firm clean strokes for BORDADO_CAPOTE and MARROQUINERIA).
+ANTI-WESTERN & ANTI-STACKING VETOES (system-level): strictly forbid Western/Texan brand syntax (Lazy 90-degree, Tumbling 45-degree, Crazy 180-degree, Reverse/Mirrored letters, Box, Diamond, Rafter ^, Lone Star, Heart, Slash, Flying/Walking/Running), forbid vertical stacking of letters, forbid forked tips, split Y-shaped serifs or runic spikes, forbid heavy filled sports/esports shields, ® circles, or tech hexagons, and enforce 1.8x clearance inside wide open counters.
+${MASTER_PROMPT_EXAMPLES}
+${single ? "FORBIDDEN IN OUTPUT: drawing the single letter twice, mirrored/repeated pairs, or seating it on a closed pedestal." : "FORBIDDEN IN OUTPUT: stacked vertical initials, repeated baseline pedestals, thick closed sports shields, or loose plain computer typography."}
+weldBlueprint: the clean structural arrangement in one Spanish sentence, for example ${single ? "inicial única erguida con transformación genuina en lanza, espuela, media luna soldada o arco omega" : "iniciales erguidas en lectura izquierda a derecha unidas por faja horizontal soldada, puente basal acampanado, abrazo tangencial o arco omega abierto"}.
+fabricationCheck: confirm real buildability at unified 6.5-7.8% (optimal 7.0%) bar weight and >=1.8x clearance across FORJA_FISICA (100 mm), JOYERIA_SELLO (14 mm), MARROQUINERIA and BORDADO_CAPOTE.
 clientReasonEs: one authentic Spanish sentence explaining why that specific composition suits what the client asked for; never mention stacked vertical structures.${single ? " Write 'inicial única' and never its plural." : ""}
 When the client fixed an architecture, keep all five silhouettes distinct in proportion, linkage and balance inside that choice. When the client fixed a finial, honour it in the crowned proposal without cloning the same top five times.
 Keep these canonical requirements: ${CANON_DIRECTIVES.map((directive) => directive.en).join(" ")}
-Never write these words or concepts: ${CANON_PROMPT_BANS.join(", ")}. The two controlled heraldic phrases in the school direction are the only exception, and only for HERALDICO.
-When the finial is CORONA always write "${CROWN_CLAUSE}" and, when the client did not ask for a cross, add "no cross". Never spiky crown, king crown or battlements.
-The client finial is absolute and overrides the school ornament: a CRUZ means one small clean traditional cross floating cleanly centered above the monogram in the first and the crowned proposal and never a crown or a coronet; a CORONA means the small open curved coronet with three slender prongs tipped with tiny round dots floating cleanly above and never a cross; NONE means no crown, no cross and no crenellated bar. Never a mural crown, crenellation, castle, turret, comb, rampart or broken asymmetric frame.
-Proportions and refined geometry: ${single ? "the capital is monumental, filling roughly seventy-five percent of the height" : "the capitals are monumental and intact, filling roughly seventy-five percent of the height"}, and any crown is ornament only, a small fine three-prong coronet with tiny dots at twenty percent of the monogram height floating cleanly above with white air, matching the clean stroke weight, never oversized and never glued onto the letters. In ARQ_ARCO_FORJA the intact letters rest centered with generous breathing space inside one fine symmetrical open horseshoe arch, never twisted or fused into the curve. In ARQ_SELLO_ANCLA keep the letters strictly upright and horizontal left-to-right, and invent an original, balanced lower seal or collar tailored to this school and these exact letters (such as a forged spur yoke, stirrup collar, double-scroll bracket, chamfered geometric U-cradle, open lozenge/hexagon collar, continuous serif sweep, or wide single-stroke crescent spanning cleanly under all letters with clear white air gap — never a hollow boat, never tiny under one leg, never stacked vertically and never split by an inverted hook).
-Never write mirrored, backwards, inverted or reversed letters: every capital stands upright, faces right and reads strictly left-to-right.
-Never mention names, places, animals, bull heads, horns, bullfighters, textures, grids, catalogue numbers or extra lettering. Do not describe colour beyond black and white.${single ? SINGLE_LETTER_DIRECTION : ""}${hasReference ? `\n${REFERENCE_CLAUSE}` : ""}`;
+Never write these words or concepts in prompts[i].prompt: ${CANON_PROMPT_BANS.join(", ")}. The controlled heraldic phrases ("thin open wire escutcheon contour", "heraldic cartouche outline", "single-wire open heraldic cartouche with scrolled open base") are allowed only for HERALDICO.
+The client finial is absolute and overrides the school ornament inside prompts[i].prompt: when CORONA is active use "${CROWN_CLAUSE}" (never spiky crown, king crown or battlements); when CRUZ is active use a forged cross apex centered above on the first and crowned proposal (and keep crowns absent); when NONE is active omit top crowns and crosses completely. Never draw mural crowns, castle battlements or loose disconnected floating underlines.
+Every capital stands strictly upright (0 degrees) and reads horizontally left-to-right.${single ? SINGLE_LETTER_DIRECTION : ""}${hasReference ? `\n${REFERENCE_CLAUSE}` : ""}`;
 }
 
-function wordCount(value: string): number {
+export function wordCount(value: string): number {
   return value.trim().split(/\s+/).filter(Boolean).length;
 }
 
-const SHORT_PROMPT_PADDING = "open counters, clean refined silhouette.";
+export function hyphenWordCount(value: string): number {
+  return value.trim().split(/[\s-]+/).filter(Boolean).length;
+}
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function fitAcceptedBudget(prompt: string): string | null {
-  const grown =
-    wordCount(prompt) < MIN_ACCEPTED_PROMPT_WORDS
-      ? `${prompt.replace(/[.!?]$/, "")}, ${SHORT_PROMPT_PADDING}`
-      : prompt;
-  const words = wordCount(grown);
-  if (words < MIN_ACCEPTED_PROMPT_WORDS || words > MAX_TOLERATED_PROMPT_WORDS) return null;
-  return grown;
+  const spaceWords = wordCount(prompt);
+  const hyphenWords = hyphenWordCount(prompt);
+  if (
+    spaceWords < MIN_ACCEPTED_PROMPT_WORDS ||
+    spaceWords > MAX_ACCEPTED_PROMPT_WORDS ||
+    hyphenWords < MIN_ACCEPTED_PROMPT_WORDS ||
+    hyphenWords > MAX_ACCEPTED_PROMPT_WORDS
+  ) {
+    return null;
+  }
+  return prompt;
 }
 
 function orderedArchetypes(request: ForgeSessionRequest): ArchetypeV3[] {
@@ -271,15 +287,15 @@ function crownedGeometry(school: SchoolV3, finial: ReturnType<typeof resolveFini
   const lead = CROWN_LEAD[school];
   switch (finial) {
     case "CRUZ":
-      return `${lead}, ${CROSS_FINIAL_CLAUSE_EN}, clean flat base`;
+      return `${lead}, ${CROSS_FINIAL_CLAUSE_EN}, clean forged base`;
     case "ESPUELA":
-      return `${lead} above an open symmetrical curved spur base, clean silhouette`;
+      return `${lead} welded seamlessly onto a symmetrical open spur yoke base, ample air`;
     case "ANCLA":
-      return `${lead} over a refined symmetrical curved anchor base, clean silhouette`;
+      return `${lead} welded seamlessly onto a balanced open two-prong anchor base, ample air`;
     case "CORONA":
       return `${lead}, ${CROWN_SCALE_GEOMETRY}`;
     default:
-      return `${lead}, generous open counters, pure silhouette, no crown or cross`;
+      return `${lead}, flared anvil feet, pure upright proportions, wide open counters`;
   }
 }
 
@@ -295,7 +311,8 @@ function fallbackGeometry(request: ForgeSessionRequest, archetype: ArchetypeV3):
 
 function withCrossFinial(geometry: string, initials: string, school: SchoolV3): string {
   const full = `${geometry}, ${CROSS_FINIAL_CLAUSE_EN}`;
-  if (wordCount(`${styleAnchor(initials, school)}, ${full}`) <= MAX_PROMPT_WORDS) return full;
+  const combined = `${styleAnchor(initials, school)}, ${full}`;
+  if (wordCount(combined) <= MAX_PROMPT_WORDS && hyphenWordCount(combined) <= MAX_PROMPT_WORDS) return full;
   return `${geometry}, ${CROSS_FINIAL_SHORT_CLAUSE_EN}`;
 }
 
@@ -346,8 +363,8 @@ function quoteInitials(prompt: string, initials: string): string {
 
 function ensureStyleAnchor(prompt: string, initials: string, school: SchoolV3): string {
   if (/#000000/i.test(prompt) && /#ffffff/i.test(prompt)) return prompt;
-  if (/^spanish/i.test(prompt)) {
-    return `${prompt.replace(/[.\s]+$/, "")}, solid flat black #000000 on pure white #FFFFFF, uniform clean stroke`;
+  if (/^(?:flat|spanish)/i.test(prompt)) {
+    return `${prompt.replace(/[.\s]+$/, "")}, flat pure black #000000 on pure #FFFFFF white background, uniform bar weight`;
   }
   return `${styleAnchor(initials, school)}, ${prompt}`;
 }
@@ -436,14 +453,20 @@ function coerceDirection(raw: unknown): GeminiDirection | null {
     if (typeof candidate.archetype !== "string") continue;
     const archetype = candidate.archetype as ArchetypeV3;
     if (!V3_ARCHETYPES.includes(archetype) || seen.has(archetype)) continue;
-    if (typeof candidate.prompt !== "string") continue;
+    const candidatePrompt =
+      typeof candidate.recraftPrompt === "string"
+        ? candidate.recraftPrompt
+        : typeof candidate.prompt === "string"
+          ? candidate.prompt
+          : null;
+    if (!candidatePrompt) continue;
     seen.add(archetype);
     proposals.push({
       archetype,
       weldBlueprint: sanitizeField(candidate.weldBlueprint, 320),
       fabricationCheck: sanitizeField(candidate.fabricationCheck, 320),
       clientReasonEs: sanitizeField(candidate.clientReasonEs, 200),
-      prompt: candidate.prompt,
+      prompt: candidatePrompt,
     });
   }
   if (proposals.length === 0) return null;
@@ -640,6 +663,8 @@ function acceptProposal(
   const raw = proposal.prompt.replace(/\s+/g, " ").trim();
   if (!raw) return { prompt: null, reason: "empty_response" };
   if (FORBIDDEN_COMPOSITION_PATTERN.test(raw)) return { prompt: null, reason: "forbidden_composition" };
+  if (WESTERN_OR_CORPORATE_PATTERN.test(raw)) return { prompt: null, reason: "western_or_corporate" };
+  if (NEGATIVE_WORD_PATTERN.test(raw)) return { prompt: null, reason: "negative_word_priming" };
   const scrubbed = scrubBans(raw);
   if (!hasInitials(scrubbed, request.initials)) return { prompt: null, reason: "initials_missing" };
   if (!carriesGeometry(scrubbed, request.initials, request.school)) return { prompt: null, reason: "no_geometry" };
@@ -655,11 +680,11 @@ function acceptProposal(
   const crownedSlot = archetype === "ARQ_CORONA_GANADERA";
   const finialSlot = crownedSlot || index === 0;
   const constructiveCross = stripNegatedTerms(quoted, "cross(?:es)?");
-  const constructiveCrown = stripNegatedTerms(quoted, "crown(?:s|ed|ing)?|coronet");
+  const constructiveCrown = stripNegatedTerms(quoted, "crown(?:s|ed|ing)?|coronet|diadem");
   if (request.finial === "CRUZ" && finialSlot && !/\bcross\b/i.test(constructiveCross)) {
     return { prompt: null, reason: "cross_missing" };
   }
-  if (request.finial === "CRUZ" && /\bcrown(?:s|ed|ing)?\b|\bcoronet\b/i.test(constructiveCrown)) {
+  if (request.finial === "CRUZ" && /\bcrown(?:s|ed|ing)?\b|\bcoronet\b|\bdiadem\b/i.test(constructiveCrown)) {
     return { prompt: null, reason: "crown_conflict" };
   }
   if (request.finial === "CORONA" && finialSlot && /\bcross(?:es)?\b/i.test(constructiveCross)) {
@@ -668,7 +693,7 @@ function acceptProposal(
   if (
     request.finial === "NONE" &&
     finialSlot &&
-    (/\bcrown(?:s|ed|ing)?\b|\bcoronet\b/i.test(constructiveCrown) || /\bcross(?:es)?\b/i.test(constructiveCross))
+    (/\bcrown(?:s|ed|ing)?\b|\bcoronet\b|\bdiadem\b/i.test(constructiveCrown) || /\bcross(?:es)?\b/i.test(constructiveCross))
   ) {
     return { prompt: null, reason: "finial_conflict" };
   }
@@ -678,7 +703,7 @@ function acceptProposal(
   if (request.finial === "ANCLA" && crownedSlot && !/\banchor\b/i.test(quoted)) {
     return { prompt: null, reason: "anchor_missing" };
   }
-  if ((request.finial === "AUTO" || request.finial === "CORONA") && crownedSlot && !/three-prong|coronet/i.test(quoted)) {
+  if ((request.finial === "AUTO" || request.finial === "CORONA") && crownedSlot && !/three-prong|coronet|diadem/i.test(quoted)) {
     return { prompt: null, reason: "crown_missing" };
   }
   if (SIDE_BY_SIDE_PATTERN.test(quoted)) return { prompt: null, reason: "side_by_side" };

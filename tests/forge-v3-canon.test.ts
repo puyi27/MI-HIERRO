@@ -4,12 +4,16 @@ import {
   CANON_DIRECTIVES,
   CANON_ES_EN,
   CANON_PROMPT_BANS,
+  ELEMENT_PROPORTIONS,
   FORGEABILITY_THRESHOLDS,
+  ORTHOGONAL_ARCHETYPE_SLOTS,
   RECRAFT_V4_POSITIVE_VOCABULARY,
+  SINGLE_LETTER_FORGE_MODES,
   TAURINE_FINIALS,
   TAURINE_PROFILE_NUANCES,
   TAURINE_STRUCTURES,
   UNIFIED_MULTIUSE_THRESHOLDS,
+  WELD_ARCHITECTURE_CODES,
   buildInitialsForgeDirective,
   clearanceForUseCase,
   describeInitialsAnatomy,
@@ -31,24 +35,36 @@ describe("canon taurino V3", () => {
     expect(V3_PROFILES).toHaveLength(4);
   });
 
-  it("mantiene las directivas globales de tinta, margen y lectura", () => {
+  it("mantiene las directivas globales 100 % positivas de tinta, margen y lectura", () => {
     expect(CANON_DIRECTIVES.length).toBe(5);
     expect(CANON_DIRECTIVES.some((directive) => directive.en.includes("#000000"))).toBe(true);
     expect(CANON_DIRECTIVES.some((directive) => directive.en.includes("generous white margin"))).toBe(true);
     expect(CANON_DIRECTIVES.some((directive) => directive.en.includes("left-to-right"))).toBe(true);
+    for (const directive of CANON_DIRECTIVES) {
+      expect(directive.en).not.toMatch(/\b(?:no|not|without|never|zero|avoid|none)\b/i);
+    }
   });
 
-  it("fija los umbrales exactos de forjabilidad", () => {
-    expect(FORGEABILITY_THRESHOLDS.minStrokeRatio).toBe(0.045);
+  it("fija los umbrales calibrados de forjabilidad y proporciones canónicas", () => {
+    expect(FORGEABILITY_THRESHOLDS.minStrokeRatio).toBe(0.058);
+    expect(FORGEABILITY_THRESHOLDS.unifiedMinStrokeRatio).toBe(0.065);
+    expect(FORGEABILITY_THRESHOLDS.unifiedOptimalStrokeRatio).toBe(0.07);
+    expect(FORGEABILITY_THRESHOLDS.unifiedMaxStrokeRatio).toBe(0.078);
     expect(FORGEABILITY_THRESHOLDS.maxStrokeRatio).toBe(0.095);
-    expect(FORGEABILITY_THRESHOLDS.minClearanceMultiplier).toBe(1.35);
+    expect(FORGEABILITY_THRESHOLDS.minClearanceMultiplier).toBe(1.5);
     expect(FORGEABILITY_THRESHOLDS.maxStrokeVariance).toBe(1.6);
     expect(FORGEABILITY_THRESHOLDS.minInkCoverage).toBe(0.06);
     expect(FORGEABILITY_THRESHOLDS.maxInkCoverage).toBe(0.38);
     expect(FORGEABILITY_THRESHOLDS.maxConnectedComponents).toBe(14);
     expect(FORGEABILITY_THRESHOLDS.minCanvasMarginRatio).toBe(0.12);
-    expect(clearanceForUseCase("FORJA_FISICA")).toBe(1.5);
-    expect(clearanceForUseCase("JOYERIA_SELLO")).toBe(1.25);
+    expect(clearanceForUseCase("FORJA_FISICA")).toBe(1.8);
+    expect(clearanceForUseCase("JOYERIA_SELLO")).toBe(1.5);
+    expect(ELEMENT_PROPORTIONS.openLivestockCrown.pearlDiameterMultiplier).toEqual([1.35, 1.65]);
+    expect(ELEMENT_PROPORTIONS.crescentStirrupYoke.floatingGapRatio).toBe(0);
+    expect(WELD_ARCHITECTURE_CODES).not.toContain("COLUMNA_APILADA");
+    expect(WELD_ARCHITECTURE_CODES).not.toContain("CIFRA_APILADA");
+    expect(WELD_ARCHITECTURE_CODES).toContain("SOPORTE_ANCLA");
+    expect(Object.keys(ORTHOGONAL_ARCHETYPE_SLOTS)).toHaveLength(5);
   });
 
   it("asigna cada familia histórica a su estructura y resuelve el remate AUTO", () => {
@@ -165,5 +181,18 @@ describe("matriz morfológica de 27 letras y perfil unificado multiuso", () => {
     expect(UNIFIED_MULTIUSE_THRESHOLDS.unifiedOptimalStrokeRatio).toBe(0.07);
     expect(UNIFIED_MULTIUSE_THRESHOLDS.forjaMinClearanceMultiplier).toBe(1.8);
     expect(RECRAFT_V4_POSITIVE_VOCABULARY.spanishAttributes.length).toBeGreaterThanOrEqual(5);
+    expect(SINGLE_LETTER_FORGE_MODES).toHaveLength(10);
+
+    for (const pair of ["AS", "RS", "PS", "CM", "OM", "GS", "CS"]) {
+      expect(buildInitialsForgeDirective(pair)).toContain("stemless curve");
+    }
+    expect(buildInitialsForgeDirective("AM")).toContain("Vertical/diagonal group");
+    expect(buildInitialsForgeDirective("RJ")).toContain("spur-bridge");
+    expect(buildInitialsForgeDirective("AV")).toContain("Parallel diagonal pair");
+    expect(buildInitialsForgeDirective("MV")).toContain('Pair "MV"');
+    expect(buildInitialsForgeDirective("CS")).toContain("Pure stemless curved group");
+    expect(buildInitialsForgeDirective("AA")).toContain("Repeated initials");
+    expect(buildInitialsForgeDirective("MSR")).toContain("Three-letter trio");
+    expect(buildInitialsForgeDirective("FCD")).toContain("Three-letter trio");
   });
 });

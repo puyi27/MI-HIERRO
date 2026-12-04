@@ -279,6 +279,10 @@ const phaseBResponseSchema = z.object({
   finialContradiction: z.boolean().optional(),
   brokenFrameFree: z.boolean().optional(),
   letterDuplicationFree: z.boolean().optional(),
+  lettersIntact: z.boolean().optional(),
+  curvesUnpierced: z.boolean().optional(),
+  ornamentsIntegrated: z.boolean().optional(),
+  forgeableGeometry: z.boolean().optional(),
   reason: z.string().optional(),
   reasons: z.array(z.string()).default([]),
 });
@@ -294,6 +298,10 @@ const PHASE_B_HARD_FLAGS = [
   "finialContradiction",
   "brokenFrameFree",
   "letterDuplicationFree",
+  "lettersIntact",
+  "curvesUnpierced",
+  "ornamentsIntegrated",
+  "forgeableGeometry",
 ] as const;
 const PHASE_B_SOFT_FLAGS = [
   "initialsMatch",
@@ -524,6 +532,10 @@ function verdictForAudit(audit: z.infer<typeof phaseBResponseSchema>, index: num
   if (audit.finialContradiction === true) failedFlags.push("finial_contradiction");
   if (audit.brokenFrameFree === false) failedFlags.push("broken_frame");
   if (audit.letterDuplicationFree === false) failedFlags.push("duplicate_letter");
+  if (audit.lettersIntact === false) failedFlags.push("amputated_or_stacked_letter");
+  if (audit.curvesUnpierced === false) failedFlags.push("pierced_curve");
+  if (audit.ornamentsIntegrated === false) failedFlags.push("ornament_disconnected_or_off_canon");
+  if (audit.forgeableGeometry === false) failedFlags.push("unforgeable_micro_geometry");
 
   const softFlags: string[] = [];
   if (!audit.initialsMatch) softFlags.push("initials_mismatch");
@@ -613,9 +625,13 @@ function phaseBInstruction(input: PhaseBBatchInput): string {
   return `Audit this single Spanish cattle branding iron proposal for the exact initials "${input.initials}".
 ${singleLetter}
 The requested finial is ${input.finial}: ${FINIAL_EXPECTATION[input.finial]}.${schoolRule}
-Answer with exactly one flat compact JSON object and no markdown: {"initialsMatch":true,"leftToRight":true,"animalFree":true,"threeDFree":true,"flatBlackOnWhite":true,"extraTextFree":true,"finialMatches":true,"legible":true,"forgeWelded":true,"logoFree":true,"crownCanonical":true,"muralCrownFree":true,"finialCorrect":true,"finialContradiction":false,"brokenFrameFree":true,"letterDuplicationFree":true,"reason":"one short sentence"}.
+Answer with exactly one flat compact JSON object and no markdown: {"initialsMatch":true,"leftToRight":true,"animalFree":true,"threeDFree":true,"flatBlackOnWhite":true,"extraTextFree":true,"finialMatches":true,"legible":true,"forgeWelded":true,"logoFree":true,"crownCanonical":true,"muralCrownFree":true,"finialCorrect":true,"finialContradiction":false,"brokenFrameFree":true,"letterDuplicationFree":true,"lettersIntact":true,"curvesUnpierced":true,"ornamentsIntegrated":true,"forgeableGeometry":true,"reason":"one short sentence"}.
 reason is at most one short sentence and never a long description.
-leftToRight only records reading order and initialsMatch only records your OCR confidence; both are soft notes and never reject the image. A stacked column, a mirrored pair, a vertical monogram or a sculptural ligature is a valid Spanish cattle branding iron, so never ask for side-by-side letters.
+leftToRight only records reading order and initialsMatch only records your OCR confidence; both record visual confidence while lettersIntact strictly enforces upright horizontal left-to-right integrity.
+Mark lettersIntact false whenever any requested letter is missing, suffers amputated or broken limbs (e.g. M losing its right leg and reading as N, or broken A/V/R), sits stacked vertically in a column, is tilted/tumbled/mirrored/inverted in Western style, or creates an unwanted ghost glyph (such as AE, 8, $).
+Mark curvesUnpierced false whenever any straight vertical bar slices directly through a stemless curved letter (C, G, O, Q, S).
+Mark ornamentsIntegrated false whenever a bottom crescent or support floats disconnected like a separate underline below the letters, a crown is microscopic/spiky (<30-degree points) or lacks visible proportional round pearl tips, or the frame is a heavy sports badge, Western diamond/box, closed trademark circle, or startup hexagon.
+Mark forgeableGeometry false for severe unforgeable geometry defects: tiny closed islands (<10% height), sharp inner acute angles (<35 degrees), congested 3+ bar intersections, hairline wisps, or extreme thickness disparity (>1.6x).
 Mark animalFree false only for an illustrated animal, bull head, horns, bullfighter or mascot.
 Mark threeDFree false or flatBlackOnWhite false for colour, bevel, gradient, shadow, texture, grid, metallic sheen or photorealism instead of flat solid black ink on white.
 Mark logoFree false when the image reads as a sports or esports logo, modern brand logo, solid filled shield, heavy badge, modern crest, metallic emblem or mascot. A thin single-line open heraldic escutcheon contour with ample white space around a welded monogram is acceptable thin forged linework, not a solid shield.

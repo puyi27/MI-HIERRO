@@ -15,6 +15,11 @@ const SCHOOLS = [
     { key: 'geometrico', envSuffix: 'GEOMETRICO' }
 ]
 
+const SCHOOL_EXCLUSION_PATTERNS = {
+    heraldico: /escudo[-_]?(?:macizo|cerrado|grueso|deportivo)|heavy[-_]?shield|solid[-_]?shield|sports[-_]?badge/i,
+    monograma: /apilad|stacked|espej|mirrored|back[-_]?to[-_]?back/i
+}
+
 const INPUT_CANDIDATES = ['scripts/recraft-refs-clean', 'scripts/recraft-refs', 'assets/style-refs']
 const OUTPUT_ROOT = path.resolve(process.cwd(), 'assets/style-refs-normalized')
 
@@ -49,11 +54,13 @@ async function normalizeGlyph(inputPath, outputPath) {
     return normalizedBuffer
 }
 
-async function listSourceImages(dirPath) {
+async function listSourceImages(dirPath, schoolKey) {
+    const exclusion = SCHOOL_EXCLUSION_PATTERNS[schoolKey]
     try {
         const entries = await fs.readdir(dirPath, { withFileTypes: true })
         return entries
             .filter((entry) => entry.isFile() && /\.(png|jpe?g|webp)$/i.test(entry.name))
+            .filter((entry) => !exclusion || !exclusion.test(entry.name))
             .map((entry) => path.join(dirPath, entry.name))
             .sort()
     } catch {
@@ -73,7 +80,7 @@ async function pixelArea(filePath) {
 async function resolveSourceImages(schoolKey) {
     for (const candidate of INPUT_CANDIDATES) {
         const dirPath = path.resolve(process.cwd(), candidate, schoolKey)
-        const files = await listSourceImages(dirPath)
+        const files = await listSourceImages(dirPath, schoolKey)
         if (files.length === 0) continue
         const scored = await Promise.all(
             files.map(async (filePath) => ({ filePath, area: await pixelArea(filePath) }))

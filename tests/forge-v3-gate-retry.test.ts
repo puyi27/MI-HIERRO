@@ -9,6 +9,8 @@ const gateState = vi.hoisted(() => ({
   retryPasses: true,
   borderline: false,
   unweldedSlot0: false,
+  severeFlag: null as string | null,
+  borderlineFlag: null as string | null,
 }));
 
 vi.mock("@/lib/ai/qualityGate", () => ({
@@ -43,13 +45,20 @@ vi.mock("@/lib/ai/qualityGate", () => ({
         };
       }
       const passed = firstPass ? index !== 2 : gateState.retryPasses;
+      const failedFlags = passed
+        ? []
+        : gateState.severeFlag
+          ? [gateState.severeFlag]
+          : gateState.borderline
+            ? [gateState.borderlineFlag ?? "finial_contradiction"]
+            : ["animal"];
       return {
         index,
         passed,
         criticalPass: passed,
         initialsReadable: true,
         score: passed ? 90 : gateState.borderline ? 70 : 0,
-        failedFlags: passed ? [] : gateState.borderline ? ["finial_contradiction"] : ["animal"],
+        failedFlags,
         softFlags: [],
         reasons: [],
       };
@@ -129,6 +138,8 @@ beforeEach(() => {
   gateState.retryPasses = true;
   gateState.borderline = false;
   gateState.unweldedSlot0 = false;
+  gateState.severeFlag = null;
+  gateState.borderlineFlag = null;
   process.env.RECRAFT_STYLE_V4_TRADICIONAL = "style-test";
   process.env.RECRAFT_API_KEY = "test-key";
 });
@@ -203,6 +214,33 @@ describe("reintento selectivo del Quality Gate", () => {
     const retryInit = retryCall?.[1] as { body?: unknown } | undefined;
     const retryBodySent = JSON.parse(String(retryInit?.body ?? "{}")) as { prompt?: string };
     expect(retryBodySent.prompt).toContain("welded mid-height horizontal belt bar");
-    expect(retryBodySent.prompt).not.toMatch(/\bno battlement|\bstrictly no|\bnever separate/i);
+    expect(retryBodySent.prompt).not.toMatch(/\b(?:no|not|without|never|zero|avoid|none)\b/i);
+  });
+
+  it("nunca rescata fallos severos de letra amputada o curva perforada tras el reintento", async () => {
+    gateState.retryPasses = false;
+    gateState.severeFlag = "pierced_curve";
+    const { events } = await runSession({ ...validBody, initials: "MS" });
+    const completed = events.at(-1);
+    expect(completed.type).toBe("completed");
+    expect(completed.proposals.map((p: { slot: number }) => p.slot)).toEqual([0, 1, 3, 4]);
+
+    resetMemoryJobStore();
+    resetMemorySemanticCache();
+    resetMemoryRateLimit();
+    gateState.batches = [];
+    gateState.severeFlag = "amputated_or_stacked_letter";
+    const secondRun = await runSession({ ...validBody, initials: "MV" });
+    const secondCompleted = secondRun.events.at(-1);
+    expect(secondCompleted.proposals.map((p: { slot: number }) => p.slot)).toEqual([0, 1, 3, 4]);
+  });
+
+  it("rescata el mejor intento no severo tras reintento cuando el fallo es de ornamento desconectado", async () => {
+    gateState.borderline = true;
+    gateState.borderlineFlag = "ornament_disconnected_or_off_canon";
+    const { events } = await runSession({ ...validBody, initials: "AB" });
+    const completed = events.at(-1);
+    expect(completed.type).toBe("completed");
+    expect(completed.proposals).toHaveLength(5);
   });
 });
