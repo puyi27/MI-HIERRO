@@ -342,6 +342,7 @@ export const GATE_PARSE_SNIPPET_LENGTH = 60;
 export const GATE_MAX_OUTPUT_TOKENS = 512;
 export const GATE_CONCURRENCY = 5;
 export const GATE_RETRY_BACKOFF_MS = 600;
+export const GATE_TIMEOUT_MS = 20_000;
 const GATE_RETRYABLE_STATUSES: readonly number[] = [429, 503];
 
 function visionModels(): string[] {
@@ -644,6 +645,7 @@ async function auditSingleImage(
             responseMimeType: "application/json",
             temperature: 0,
             maxOutputTokens: GATE_MAX_OUTPUT_TOKENS,
+            abortSignal: AbortSignal.timeout(GATE_TIMEOUT_MS),
             ...thinkingConfigFor(model),
           },
         });

@@ -7,8 +7,8 @@ export const RECRAFT_V4_STYLE_MATCH = "precise";
 
 const RECRAFT_DEFAULT_BASE_URL = "https://external.api.recraft.ai/v1";
 const STAGGER_DELAY_MS = 70;
-const RECRAFT_REQUEST_TIMEOUT_MS = 42_000;
-const RECRAFT_DOWNLOAD_TIMEOUT_MS = 15_000;
+const RECRAFT_REQUEST_TIMEOUT_MS = 75_000;
+const RECRAFT_DOWNLOAD_TIMEOUT_MS = 20_000;
 
 export interface RecraftV4Body {
   model: typeof RECRAFT_V4_MODEL;
@@ -106,16 +106,23 @@ async function downloadImage(url: string): Promise<Buffer | null> {
 }
 
 async function generateOne(prompt: string, styleId: string): Promise<Buffer> {
-  const response = await fetch(`${recraftBaseUrl()}/images/generations`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${requireApiKey()}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(buildRecraftV4Body(prompt, styleId)),
-    cache: "no-store",
-    signal: AbortSignal.timeout(RECRAFT_REQUEST_TIMEOUT_MS),
-  });
+  const apiKey = requireApiKey();
+  let response: Response;
+  try {
+    response = await fetch(`${recraftBaseUrl()}/images/generations`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(buildRecraftV4Body(prompt, styleId)),
+      cache: "no-store",
+      signal: AbortSignal.timeout(RECRAFT_REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "fallo de red";
+    throw new RecraftV4Error(504, detail);
+  }
 
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 600);

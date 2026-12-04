@@ -39,12 +39,13 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" } as const;
 const FORGE_SESSION_LIMIT = 1;
 const FORGE_SESSION_WINDOW_SECONDS = 86400;
-const RETRY_TIME_BUDGET_MS = 32_000;
+const RETRY_TIME_BUDGET_MS = 45_000;
+const SSE_KEEPALIVE_MS = 5_000;
 
 function forgeSessionDailyLimit(): number {
   const configured = Number(process.env.FORGE_SESSION_DAILY_LIMIT);
@@ -180,6 +181,10 @@ function statusFor(event: ForgeEventV3): JobStatusV3 {
 
 function sseFrame(event: ForgeEventV3): Uint8Array {
   return new TextEncoder().encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+}
+
+function sseKeepaliveFrame(): Uint8Array {
+  return new TextEncoder().encode(": ping\n\n");
 }
 
 function proposalsFrom(
@@ -320,8 +325,10 @@ async function runForgeSession(
     }),
   );
 
+  const directorStartedAt = now();
   const sanitizedNote = sanitizeBlacksmithNote(request.blacksmithNote);
   const direction = await directStructures({ request, sanitizedNote, referenceImage });
+  const directorMs = now() - directorStartedAt;
 
   await emit(
     forgeEventSchema.parse({
@@ -335,7 +342,9 @@ async function runForgeSession(
 
   await emit(forgeEventSchema.parse({ type: "forging", jobId, at: now(), delivered: 0, total: 5, slot: 0 }));
 
+  const recraftStartedAt = now();
   const rasters = await generateRecraftV4Batch(direction.prompts, styleId);
+  const recraftMs = now() - recraftStartedAt;
   let generated = rasters.length;
   const rasterBySlot = new Map(rasters.map((raster) => [raster.slot, raster.png]));
   await emit(
@@ -396,14 +405,18 @@ async function runForgeSession(
 
   const countPassed = (map: Map<number, SlotGate>) => [...map.values()].filter((gate) => gate.passed).length;
 
+  const gateStartedAt = now();
   let gates = await evaluate(rasterBySlot);
+  const gateMs = now() - gateStartedAt;
   let passedCount = countPassed(gates);
   await emit(forgeEventSchema.parse({ type: "auditing", jobId, at: now(), passed: passedCount, total: 5 }));
 
   const failedSlots = [...gates.entries()].filter(([, gate]) => !gate.passed).map(([slot]) => slot);
   let retries = 0;
+  let retryMs = 0;
   const withinRetryBudget = passedCount === 0 || now() - startedAt < RETRY_TIME_BUDGET_MS;
   if (failedSlots.length > 0 && withinRetryBudget) {
+    const retryStartedAt = now();
     retries = failedSlots.length;
     for (let index = 0; index < failedSlots.length; index += 1) {
       const slot = failedSlots[index];
@@ -447,6 +460,7 @@ async function runForgeSession(
       gates.set(slot, { ...best, passed: true, criticalPass: true, rescued: true });
     }
     passedCount = countPassed(gates);
+    retryMs = now() - retryStartedAt;
     await emit(forgeEventSchema.parse({ type: "auditing", jobId, at: now(), passed: passedCount, total: 5 }));
   }
 
@@ -455,6 +469,9 @@ async function runForgeSession(
   const costEur = estimateSessionCostEur({ images: generated, audited: 1 });
 
   if (approved.length === 0) {
+    console.info(
+      `[forge-session] job=${jobId} status=FAILED directorMs=${directorMs} recraftMs=${recraftMs} gateMs=${gateMs} retryMs=${retryMs} totalMs=${now() - startedAt}`,
+    );
     await emit(
       forgeEventSchema.parse({
         type: "failed",
@@ -467,6 +484,7 @@ async function runForgeSession(
     return { status: "FAILED", proposals: 0, generated, retries, rejected, cached: false, costEur };
   }
 
+  const postStartedAt = now();
   const maskBySlot = new Map<number, Buffer>();
   await Promise.all(
     approved.map(async ([slot]) => {
@@ -479,6 +497,10 @@ async function runForgeSession(
         canPersistMaster() ? saveMasterPng(`${jobId}-r${slot}`, png).catch(() => undefined) : Promise.resolve(),
       ]);
     }),
+  );
+  const postMs = now() - postStartedAt;
+  console.info(
+    `[forge-session] job=${jobId} status=COMPLETED directorMs=${directorMs} recraftMs=${recraftMs} gateMs=${gateMs} retryMs=${retryMs} postMs=${postMs} totalMs=${now() - startedAt}`,
   );
 
   for (let ready = 1; ready <= approved.length; ready += 1) {
@@ -680,6 +702,15 @@ export async function POST(request: Request) {
         if (persist) await saveJob(snapshot);
       };
 
+      const keepalive = setInterval(() => {
+        try {
+          controller.enqueue(sseKeepaliveFrame());
+        } catch {
+          return;
+        }
+      }, SSE_KEEPALIVE_MS);
+      keepalive.unref?.();
+
       try {
         outcome = await runForgeSession(snapshot, parsed.data, styleId, cacheKey, emit, referenceImage, startedAt);
       } catch (error) {
@@ -691,6 +722,7 @@ export async function POST(request: Request) {
         await emit(forgeEventSchema.parse({ type: "failed", jobId, at: Date.now(), code, message }));
         outcome = { status: "FAILED", proposals: 0, generated: 0, retries: 0, rejected: 0, cached: false, costEur: 0 };
       } finally {
+        clearInterval(keepalive);
         if (consumedLimit && outcome.status !== "COMPLETED") {
           await releaseRateLimit(sessionLimitKey, consumedLimit.backend);
         }

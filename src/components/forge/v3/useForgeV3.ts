@@ -139,8 +139,11 @@ async function readEventStream(response: Response, onEvent: (event: ForgeEventV3
 
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    if (done) {
+      buffer += decoder.decode();
+    } else {
+      buffer += decoder.decode(value, { stream: true });
+    }
     let boundary = buffer.indexOf("\n\n");
     while (boundary !== -1) {
       const block = buffer.slice(0, boundary);
@@ -157,6 +160,7 @@ async function readEventStream(response: Response, onEvent: (event: ForgeEventV3
       }
       boundary = buffer.indexOf("\n\n");
     }
+    if (done) break;
   }
 }
 
@@ -362,9 +366,13 @@ export function useForgeV3({ initialProfile }: { initialProfile: ProfileV3 }) {
         }
 
         const failed = snapshot.events?.find((event) => event.type === "failed");
-        if (snapshot.status === "FAILED" && failed && failed.type === "failed") {
+        if (snapshot.status === "FAILED") {
           setStatus("error");
-          setError(failed.message);
+          setError(
+            failed && failed.type === "failed"
+              ? failed.message
+              : "La fragua no ha podido completar esta sesión. Vuelve a intentarlo.",
+          );
           return;
         }
       } catch {
