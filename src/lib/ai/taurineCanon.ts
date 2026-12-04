@@ -212,7 +212,7 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Clean horizontal monogram reading left-to-right poised with breathing air above one thin symmetrical upward crescent cradle underneath, never stacked.",
     clauseEn:
-      "noble capitals in natural horizontal reading poised with air above one thin symmetrical upward crescent cradle underneath, never stacked",
+      "noble capitals in natural horizontal reading poised with clear white gap above one wide symmetrical single-stroke upward crescent cradle spanning under all letters, never stacked",
     fabricationEn: "the thin upward crescent cradle balances smoothly beneath the horizontal monogram with crisp open clearance",
     signature: /crescent|cradle|hexagonal/i,
     clientReasonEs: "Monograma horizontal limpio asentado con aire sobre una fina media luna ascendente de ganadería andaluza.",
@@ -311,7 +311,7 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
     },
     ARQ_SELLO_ANCLA: {
       clauseEn:
-        "editorial monogram in natural horizontal reading poised with air above one thin upward crescent cradle underneath, no frame",
+        "editorial monogram in natural horizontal reading poised with clear gap above one wide thin single-stroke upward crescent cradle spanning beneath all letters, no frame",
       signatures: [WELD_ARCHITECTURES.ARQ_SELLO_ANCLA.signature],
     },
   },
@@ -337,7 +337,7 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
     },
     ARQ_SELLO_ANCLA: {
       clauseEn:
-        "lapidary capitals in natural horizontal reading balanced with air above one symmetrical upward crescent cradle underneath, noble poise",
+        "lapidary capitals in natural horizontal reading balanced with clear gap above one wide single-stroke symmetrical upward crescent cradle spanning underneath, never hollow boat",
       signatures: [WELD_ARCHITECTURES.ARQ_SELLO_ANCLA.signature],
     },
   },
@@ -363,7 +363,7 @@ export const SCHOOL_GEOMETRIES: Record<SchoolV3, Record<ArchetypeV3, SchoolGeome
     },
     ARQ_SELLO_ANCLA: {
       clauseEn:
-        "monoline capitals in horizontal left-to-right alignment resting cleanly above one thin crisp upward crescent cradle underneath",
+        "monoline capitals in horizontal left-to-right alignment resting with clear gap above one wide uniform single-stroke upward crescent cradle spanning evenly under all letters",
       signatures: [WELD_ARCHITECTURES.ARQ_SELLO_ANCLA.signature],
     },
   },

@@ -717,4 +717,18 @@ describe("Quality Gate Fase B", () => {
     expect(visionState.prompts[0]).toContain("HERALDICO school");
     expect(visionState.prompts[0]).toContain("open heraldic escutcheon contour");
   });
+
+  it("instruye al auditor para aceptar aros y rombos abiertos cuando la escuela es GEOMETRICO", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    visionState.defaultResponse = passingResponse;
+    const result = await auditRasterBatchPhaseB({
+      images: [await raster(forgedCross)],
+      initials: "RJ",
+      finial: "AUTO",
+      school: "GEOMETRICO",
+    });
+    expect(result?.passed).toBe(true);
+    expect(visionState.prompts[0]).toContain("GEOMETRICO school");
+    expect(visionState.prompts[0]).toContain("open circular ring");
+  });
 });

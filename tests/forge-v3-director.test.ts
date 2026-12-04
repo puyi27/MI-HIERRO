@@ -938,4 +938,25 @@ describe("director creativo V3", () => {
     expect(coronaResult.source).toBe("gemini");
     expect(coronaResult.geminiProposals).toBe(5);
   });
+
+  it("acepta diseños originales no repetitivos en ARQ_SELLO_ANCLA propuestos por Gemini", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    directorState.response = geminiResponse((proposal) => {
+      if (proposal.archetype === "ARQ_SELLO_ANCLA") {
+        return {
+          ...proposal,
+          prompt: `${styleAnchor("AB", "GEOMETRICO")}, crisp monoline capitals anchored above one clean chamfered geometric U-cradle and stirrup collar with generous open clearance.`,
+        };
+      }
+      return proposal;
+    });
+    const result = await directStructures({
+      request: { ...request, school: "GEOMETRICO" },
+      sanitizedNote: sanitizeBlacksmithNote(""),
+    });
+    expect(result.source).toBe("gemini");
+    expect(result.geminiProposals).toBe(5);
+    const seal = result.prompts.find((item) => item.archetype === "ARQ_SELLO_ANCLA");
+    expect(seal?.prompt).toContain("chamfered geometric U-cradle");
+  });
 });

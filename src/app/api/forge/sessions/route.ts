@@ -172,8 +172,18 @@ function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: 
   ) {
     extra.push("Strictly no battlements, no castle turrets, no mural crown.");
   }
-  if (summary.includes("logo") || summary.includes("shield") || summary.includes("badge") || school === "HERALDICO") {
-    extra.push("Thin uniform black forged linework only on pure white, open white interior, no solid filled shield.");
+  if (
+    summary.includes("logo") ||
+    summary.includes("shield") ||
+    summary.includes("badge") ||
+    school === "HERALDICO" ||
+    school === "GEOMETRICO"
+  ) {
+    extra.push(
+      school === "GEOMETRICO"
+        ? "Thin uniform architectural monoline linework only on pure white, open white interior, no solid filled badge."
+        : "Thin uniform black forged linework only on pure white, open white interior, no solid filled shield.",
+    );
   }
   return `${basePrompt} ${extra.join(" ")}`;
 }

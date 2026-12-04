@@ -600,7 +600,9 @@ function phaseBInstruction(input: PhaseBBatchInput): string {
   const schoolRule =
     input.school === "HERALDICO"
       ? "\nThe client explicitly chose the HERALDICO school: a thin single-line symmetrical open heraldic escutcheon contour or classic heraldic cartouche with generous white interior around intact capitals is canonical and expected here; never reject clean open heraldic linework as logoFree false or brokenFrameFree false unless it is a solid filled sports badge, 3D emblem, or distorted asymmetric broken frame."
-      : "";
+      : input.school === "GEOMETRICO"
+        ? "\nThe client explicitly chose the GEOMETRICO school: crisp architectural monoline capitals centered with generous white air inside a thin single-line open circular ring or diamond contour are canonical and expected here; never reject clean open geometric linework as logoFree false or brokenFrameFree false unless it is a solid filled badge, 3D emblem, or distorted asymmetric broken frame."
+        : "";
   return `Audit this single Spanish cattle branding iron proposal for the exact initials "${input.initials}".
 ${singleLetter}
 The requested finial is ${input.finial}: ${FINIAL_EXPECTATION[input.finial]}.${schoolRule}
