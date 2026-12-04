@@ -595,8 +595,12 @@ export function redactDirectorReason(value: string): string {
     .slice(0, DIRECTOR_REASON_MAX_LENGTH);
 }
 
+function stripNegatedTerms(prompt: string, terms: string): string {
+  return prompt.replace(new RegExp(`\\b(?:no|never|without)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:${terms})\\b`, "gi"), "");
+}
+
 function mentionsFrame(prompt: string): boolean {
-  const constructive = prompt.replace(/\b(?:no|never|without)\s+(?:a\s+|an\s+|the\s+)?(?:horseshoe|arch|pedestal|plinth)\b/gi, "");
+  const constructive = stripNegatedTerms(prompt, "horseshoe|arch|pedestal|plinth");
   return /\b(horseshoe|arch|pedestal|plinth)\b/i.test(constructive);
 }
 
@@ -631,16 +635,22 @@ function acceptProposal(
   }
   const crownedSlot = archetype === "ARQ_CORONA_GANADERA";
   const finialSlot = crownedSlot || index === 0;
-  if (request.finial === "CRUZ" && finialSlot && !/\bcross\b/i.test(quoted)) {
+  const constructiveCross = stripNegatedTerms(quoted, "cross(?:es)?");
+  const constructiveCrown = stripNegatedTerms(quoted, "crown(?:s|ed|ing)?|coronet");
+  if (request.finial === "CRUZ" && finialSlot && !/\bcross\b/i.test(constructiveCross)) {
     return { prompt: null, reason: "cross_missing" };
   }
-  if (request.finial === "CRUZ" && /\bcrown(?:s|ed|ing)?\b|\bcoronet\b/i.test(quoted)) {
+  if (request.finial === "CRUZ" && /\bcrown(?:s|ed|ing)?\b|\bcoronet\b/i.test(constructiveCrown)) {
     return { prompt: null, reason: "crown_conflict" };
   }
-  if (request.finial === "CORONA" && finialSlot && /\bcross(?:es)?\b/i.test(quoted)) {
+  if (request.finial === "CORONA" && finialSlot && /\bcross(?:es)?\b/i.test(constructiveCross)) {
     return { prompt: null, reason: "cross_conflict" };
   }
-  if (request.finial === "NONE" && finialSlot && /\bcrown(?:s|ed)?\b|\bcoronet\b|\bcross(?:es)?\b/i.test(quoted)) {
+  if (
+    request.finial === "NONE" &&
+    finialSlot &&
+    (/\bcrown(?:s|ed|ing)?\b|\bcoronet\b/i.test(constructiveCrown) || /\bcross(?:es)?\b/i.test(constructiveCross))
+  ) {
     return { prompt: null, reason: "finial_conflict" };
   }
   if (request.finial === "ESPUELA" && crownedSlot && !/\bspur\b/i.test(quoted)) {

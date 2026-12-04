@@ -158,6 +158,23 @@ interface SlotGate {
   reasons: string[];
 }
 
+function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: SchoolV3): string {
+  const summary = gate?.reasons.join(" ").toLowerCase() ?? "";
+  const extra: string[] = ["Simplified solid monoline silhouette, one welded piece, wider breathable gaps."];
+  if (
+    summary.includes("mural") ||
+    summary.includes("battlement") ||
+    summary.includes("crown") ||
+    summary.includes("finial")
+  ) {
+    extra.push("Strictly no battlements, no castle turrets, no mural crown.");
+  }
+  if (summary.includes("logo") || summary.includes("shield") || summary.includes("badge") || school === "HERALDICO") {
+    extra.push("Thin uniform black forged linework only on pure white, open white interior, no solid filled shield.");
+  }
+  return `${basePrompt} ${extra.join(" ")}`;
+}
+
 function statusFor(event: ForgeEventV3): JobStatusV3 {
   switch (event.type) {
     case "compiling":
@@ -367,6 +384,7 @@ async function runForgeSession(
       images: slots.map((slot) => candidates.get(slot) as Buffer),
       initials: request.initials,
       finial: request.finial,
+      school: request.school,
     });
     const verdictBySlot = new Map<
       number,
@@ -427,7 +445,11 @@ async function runForgeSession(
     }
     const retryPrompts = failedSlots.map((slot) => ({
       archetype: direction.prompts[slot]?.archetype ?? direction.prompts[0].archetype,
-      prompt: `${direction.prompts[slot]?.prompt ?? direction.prompts[0].prompt} Simplified solid monoline silhouette, one welded piece, wider breathable gaps.`,
+      prompt: retryPromptFor(
+        direction.prompts[slot]?.prompt ?? direction.prompts[0].prompt,
+        gates.get(slot),
+        request.school,
+      ),
     }));
     const retried = await generateRecraftV4Batch(retryPrompts, styleId);
     generated += retried.length;

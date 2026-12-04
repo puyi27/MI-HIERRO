@@ -919,4 +919,23 @@ describe("director creativo V3", () => {
     expect(fallback.source).toBe("fallback");
     expect(fallback.prompts).toHaveLength(5);
   });
+
+  it("no rechaza CORONA ni CRUZ por menciones negativas tipo no cross o no crown", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    directorState.response = geminiResponse((proposal) => {
+      if (proposal.archetype === "ARQ_CORONA_GANADERA") {
+        return {
+          ...proposal,
+          prompt: `${styleAnchor("AB", "HERALDICO")}, monumental intact capitals beneath a minimal traditional three-prong Spanish ranch crown with small round ball finials, no cross.`,
+        };
+      }
+      return proposal;
+    });
+    const coronaResult = await directStructures({
+      request: { ...request, school: "HERALDICO", finial: "CORONA" },
+      sanitizedNote: sanitizeBlacksmithNote(""),
+    });
+    expect(coronaResult.source).toBe("gemini");
+    expect(coronaResult.geminiProposals).toBe(5);
+  });
 });

@@ -703,4 +703,18 @@ describe("Quality Gate Fase B", () => {
     });
     expect(result?.passed).toBe(true);
   });
+
+  it("instruye al auditor para aceptar escudos heráldicos abiertos cuando la escuela es HERALDICO", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    visionState.defaultResponse = passingResponse;
+    const result = await auditRasterBatchPhaseB({
+      images: [await raster(forgedCross)],
+      initials: "AV",
+      finial: "CORONA",
+      school: "HERALDICO",
+    });
+    expect(result?.passed).toBe(true);
+    expect(visionState.prompts[0]).toContain("HERALDICO school");
+    expect(visionState.prompts[0]).toContain("open heraldic escutcheon contour");
+  });
 });

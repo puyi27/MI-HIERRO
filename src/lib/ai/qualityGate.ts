@@ -8,6 +8,7 @@ import {
   type FinialChoiceV3,
   type QualityPhaseA,
   type QualityPhaseB,
+  type SchoolV3,
   type UseCaseV3,
 } from "@/types/forgeV3";
 
@@ -310,6 +311,7 @@ export interface PhaseBBatchInput {
   images: Buffer[];
   initials: string;
   finial: FinialChoiceV3;
+  school?: SchoolV3;
 }
 
 export interface PhaseBItemVerdict {
@@ -595,9 +597,13 @@ function phaseBInstruction(input: PhaseBBatchInput): string {
     [...input.initials].length === 1
       ? `The client asked for exactly one single letter "${input.initials}": exactly one glyph of "${input.initials}" must appear. A doubled, repeated or mirrored duplicate such as two identical letters is a hard failure, and so is any invented extra letter.`
       : `The client asked for the letters "${input.initials}", each of them once.`;
+  const schoolRule =
+    input.school === "HERALDICO"
+      ? "\nThe client explicitly chose the HERALDICO school: a thin single-line symmetrical open heraldic escutcheon contour or classic heraldic cartouche with generous white interior around intact capitals is canonical and expected here; never reject clean open heraldic linework as logoFree false or brokenFrameFree false unless it is a solid filled sports badge, 3D emblem, or distorted asymmetric broken frame."
+      : "";
   return `Audit this single Spanish cattle branding iron proposal for the exact initials "${input.initials}".
 ${singleLetter}
-The requested finial is ${input.finial}: ${FINIAL_EXPECTATION[input.finial]}.
+The requested finial is ${input.finial}: ${FINIAL_EXPECTATION[input.finial]}.${schoolRule}
 Answer with exactly one flat compact JSON object and no markdown: {"initialsMatch":true,"leftToRight":true,"animalFree":true,"threeDFree":true,"flatBlackOnWhite":true,"extraTextFree":true,"finialMatches":true,"legible":true,"forgeWelded":true,"logoFree":true,"crownCanonical":true,"muralCrownFree":true,"finialCorrect":true,"finialContradiction":false,"brokenFrameFree":true,"letterDuplicationFree":true,"reason":"one short sentence"}.
 reason is at most one short sentence and never a long description.
 leftToRight only records reading order and initialsMatch only records your OCR confidence; both are soft notes and never reject the image. A stacked column, a mirrored pair, a vertical monogram or a sculptural ligature is a valid Spanish cattle branding iron, so never ask for side-by-side letters.
@@ -608,7 +614,7 @@ Mark legible false only when the mark is a completely corrupted scribble that ca
 Mark letterDuplicationFree false only when the mark shows the requested capital a second time or draws an invented extra letter inside the piece. An open structural arch and the archetype's own bottom base never duplicate the letter.
 Mark finialContradiction true only when a different and forbidden finial replaces the one the client chose: a crown or coronet where a cross was requested, a cross where a crown was requested, or any invented crown or cross above the mark where no finial was requested. An open structural arch and the archetype's own bottom base are never an invented finial. Mark it false for everything else, including every absence.
 Mark finialCorrect false only when the chosen finial is simply absent: a plain monogram, a shared-stem mark or an open arch without the requested cross is a soft note and never a contradiction.
-Mark muralCrownFree false for a mural or crenellated crown, castle battlements, turrets, a notched or toothed bar, a comb-like rampart or any unrequested closed crown band.
+Mark muralCrownFree false for a mural or crenellated crown, castle battlements, turrets, a notched or toothed bar, a comb-like rampart or any unrequested closed crown band. Never flag a small open curved three-prong ranch coronet with round balls as a mural crown.
 Mark brokenFrameFree false only for a closed deformed shield or a broken, asymmetric frame that the client never requested. A symmetric open forged arch curve, a crescent or an intentional bottom anchor base is never a broken frame.
 Mark crownCanonical false when the crown has spiky points, battlements, a king crown or floating spikes instead of three thin prongs with small round ball finials; mark it true when no crown is present.
 Mark forgeWelded false when the letters are loose modern sans-serif lettering without welded forged junctions instead of one continuous wrought-iron mark.
