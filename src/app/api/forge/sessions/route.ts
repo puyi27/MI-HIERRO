@@ -44,6 +44,7 @@ export const maxDuration = 60;
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" } as const;
 const FORGE_SESSION_LIMIT = 1;
 const FORGE_SESSION_WINDOW_SECONDS = 86400;
+const RETRY_TIME_BUDGET_MS = 32_000;
 
 function forgeSessionDailyLimit(): number {
   const configured = Number(process.env.FORGE_SESSION_DAILY_LIMIT);
@@ -219,7 +220,7 @@ async function runCachedSession(
   finial: FinialChoiceV3,
   initials: string,
   school: SchoolV3,
-  emit: (event: ForgeEventV3) => Promise<void>,
+  emit: (event: ForgeEventV3, persist?: boolean) => Promise<void>,
 ): Promise<ForgeProposalV3[]> {
   const at = Date.now();
   await emit(
@@ -232,12 +233,13 @@ async function runCachedSession(
     }),
   );
 
-  for (let ready = 1; ready <= entries.length; ready += 1) {
-    await emit(forgeEventSchema.parse({ type: "watermarking", jobId, at: Date.now(), ready, total: 5 }));
-  }
+  await Promise.all(entries.map((entry) => putRender(`${jobId}-r${entry.slot}`, entry.maskBase64)));
 
-  for (const entry of entries) {
-    await putRender(`${jobId}-r${entry.slot}`, entry.maskBase64);
+  for (let ready = 1; ready <= entries.length; ready += 1) {
+    await emit(
+      forgeEventSchema.parse({ type: "watermarking", jobId, at: Date.now(), ready, total: 5 }),
+      ready === entries.length,
+    );
   }
 
   const proposals: ForgeProposalV3[] = entries.map((entry) => {
@@ -278,8 +280,9 @@ async function runForgeSession(
   request: ForgeSessionRequest,
   styleId: string,
   cacheKey: string | null,
-  emit: (event: ForgeEventV3) => Promise<void>,
+  emit: (event: ForgeEventV3, persist?: boolean) => Promise<void>,
   referenceImage: DirectorReferenceImage | null,
+  startedAt: number,
 ): Promise<SessionOutcome> {
   const jobId = snapshot.jobId;
   const now = () => Date.now();
@@ -399,10 +402,15 @@ async function runForgeSession(
 
   const failedSlots = [...gates.entries()].filter(([, gate]) => !gate.passed).map(([slot]) => slot);
   let retries = 0;
-  if (failedSlots.length > 0) {
+  const withinRetryBudget = passedCount === 0 || now() - startedAt < RETRY_TIME_BUDGET_MS;
+  if (failedSlots.length > 0 && withinRetryBudget) {
     retries = failedSlots.length;
-    for (const slot of failedSlots) {
-      await emit(forgeEventSchema.parse({ type: "retrying", jobId, at: now(), slot, attempt: 1 }));
+    for (let index = 0; index < failedSlots.length; index += 1) {
+      const slot = failedSlots[index];
+      await emit(
+        forgeEventSchema.parse({ type: "retrying", jobId, at: now(), slot, attempt: 1 }),
+        index === failedSlots.length - 1,
+      );
     }
     const retryPrompts = failedSlots.map((slot) => ({
       archetype: direction.prompts[slot]?.archetype ?? direction.prompts[0].archetype,
@@ -459,18 +467,25 @@ async function runForgeSession(
     return { status: "FAILED", proposals: 0, generated, retries, rejected, cached: false, costEur };
   }
 
-  for (let ready = 1; ready <= approved.length; ready += 1) {
-    await emit(forgeEventSchema.parse({ type: "watermarking", jobId, at: now(), ready, total: 5 }));
-  }
-
   const maskBySlot = new Map<number, Buffer>();
-  for (const [slot, png] of rasterBySlot) {
-    const mask = await buildTransparentMask(png);
-    maskBySlot.set(slot, mask);
-    await putRender(`${jobId}-r${slot}`, mask.toString("base64"));
-    if (canPersistMaster()) {
-      await saveMasterPng(`${jobId}-r${slot}`, png).catch(() => undefined);
-    }
+  await Promise.all(
+    approved.map(async ([slot]) => {
+      const png = rasterBySlot.get(slot);
+      if (!png) return;
+      const mask = await buildTransparentMask(png);
+      maskBySlot.set(slot, mask);
+      await Promise.all([
+        putRender(`${jobId}-r${slot}`, mask.toString("base64")),
+        canPersistMaster() ? saveMasterPng(`${jobId}-r${slot}`, png).catch(() => undefined) : Promise.resolve(),
+      ]);
+    }),
+  );
+
+  for (let ready = 1; ready <= approved.length; ready += 1) {
+    await emit(
+      forgeEventSchema.parse({ type: "watermarking", jobId, at: now(), ready, total: 5 }),
+      ready === approved.length,
+    );
   }
 
   const proposals = proposalsFrom(
@@ -608,33 +623,35 @@ export async function POST(request: Request) {
     createdAt: at,
     updatedAt: at,
   };
-  await saveJob(snapshot);
-  await putJobContext({
-    jobId,
-    initials: parsed.data.initials,
-    profile: parsed.data.profile,
-    useCase: parsed.data.useCase,
-    school: parsed.data.school,
-    architecture: parsed.data.architecture,
-    finial: parsed.data.finial,
-    strokeCharacter: parsed.data.strokeCharacter,
-  });
-  await recordForgeJob({
-    jobId,
-    initials: parsed.data.initials,
-    profile: parsed.data.profile,
-    useCase: parsed.data.useCase,
-    school: parsed.data.school,
-    architecture: parsed.data.architecture,
-    finial: parsed.data.finial,
-    strokeCharacter: parsed.data.strokeCharacter,
-    blacksmithNote: parsed.data.blacksmithNote,
-    status: "QUEUED",
-    archetypes: [],
-    costEur: 0,
-    retries: 0,
-    error: null,
-  });
+  await Promise.all([
+    saveJob(snapshot),
+    putJobContext({
+      jobId,
+      initials: parsed.data.initials,
+      profile: parsed.data.profile,
+      useCase: parsed.data.useCase,
+      school: parsed.data.school,
+      architecture: parsed.data.architecture,
+      finial: parsed.data.finial,
+      strokeCharacter: parsed.data.strokeCharacter,
+    }),
+    recordForgeJob({
+      jobId,
+      initials: parsed.data.initials,
+      profile: parsed.data.profile,
+      useCase: parsed.data.useCase,
+      school: parsed.data.school,
+      architecture: parsed.data.architecture,
+      finial: parsed.data.finial,
+      strokeCharacter: parsed.data.strokeCharacter,
+      blacksmithNote: parsed.data.blacksmithNote,
+      status: "QUEUED",
+      archetypes: [],
+      costEur: 0,
+      retries: 0,
+      error: null,
+    }),
+  ]);
 
   const cacheKey = referenceImage ? null : semanticCacheKey(parsed.data);
   const startedAt = Date.now();
@@ -651,7 +668,7 @@ export async function POST(request: Request) {
         costEur: 0,
       };
 
-      const emit = async (event: ForgeEventV3) => {
+      const emit = async (event: ForgeEventV3, persist = true) => {
         controller.enqueue(sseFrame(event));
         snapshot.events.push(event);
         snapshot.status = statusFor(event);
@@ -660,11 +677,11 @@ export async function POST(request: Request) {
           snapshot.proposals = event.proposals;
           snapshot.adaptedNote = event.adaptedNote;
         }
-        await saveJob(snapshot);
+        if (persist) await saveJob(snapshot);
       };
 
       try {
-        outcome = await runForgeSession(snapshot, parsed.data, styleId, cacheKey, emit, referenceImage);
+        outcome = await runForgeSession(snapshot, parsed.data, styleId, cacheKey, emit, referenceImage, startedAt);
       } catch (error) {
         const code = error instanceof RecraftV4Error ? "RECRAFT_UNAVAILABLE" : "QUALITY_REJECTED";
         const message =

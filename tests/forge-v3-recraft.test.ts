@@ -57,7 +57,7 @@ describe("cliente Recraft V4", () => {
     }
   });
 
-  it("lanza las cinco peticiones en oleadas 3+2 y devuelve los rasters por slot", async () => {
+  it("lanza las cinco peticiones en paralelo escalonado y devuelve los rasters por slot", async () => {
     fetchMock.mockImplementation(async () => okResponse());
     const startedAt = Date.now();
     const rasters = await generateRecraftV4Batch(prompts(), "style-123");

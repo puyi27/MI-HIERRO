@@ -6,8 +6,9 @@ export const RECRAFT_V4_SIZE = "1024x1024";
 export const RECRAFT_V4_STYLE_MATCH = "precise";
 
 const RECRAFT_DEFAULT_BASE_URL = "https://external.api.recraft.ai/v1";
-const WAVE_DELAY_MS = 250;
-const FIRST_WAVE_SIZE = 3;
+const STAGGER_DELAY_MS = 70;
+const RECRAFT_REQUEST_TIMEOUT_MS = 42_000;
+const RECRAFT_DOWNLOAD_TIMEOUT_MS = 15_000;
 
 export interface RecraftV4Body {
   model: typeof RECRAFT_V4_MODEL;
@@ -98,7 +99,7 @@ export function recraftV4StyleId(school: SchoolV3): string | null {
 }
 
 async function downloadImage(url: string): Promise<Buffer | null> {
-  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(RECRAFT_DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) return null;
   const buffer = Buffer.from(await response.arrayBuffer());
   return buffer.length > 0 ? buffer : null;
@@ -113,7 +114,7 @@ async function generateOne(prompt: string, styleId: string): Promise<Buffer> {
     },
     body: JSON.stringify(buildRecraftV4Body(prompt, styleId)),
     cache: "no-store",
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(RECRAFT_REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -142,27 +143,14 @@ export async function generateRecraftV4Batch(
   if (prompts.length === 0) return [];
   if (prompts.length > 5) throw new RecraftV4Error(0, "máximo cinco propuestas por sesión");
 
-  const firstWave = prompts.slice(0, FIRST_WAVE_SIZE);
-  const secondWave = prompts.slice(FIRST_WAVE_SIZE);
-
-  const firstResults = await Promise.all(
-    firstWave.map(async (item, index) => ({
-      slot: index,
-      archetype: item.archetype,
-      png: await generateOne(item.prompt, styleId),
-    })),
+  return Promise.all(
+    prompts.map(async (item, index) => {
+      if (index > 0) await sleep(index * STAGGER_DELAY_MS);
+      return {
+        slot: index,
+        archetype: item.archetype,
+        png: await generateOne(item.prompt, styleId),
+      };
+    }),
   );
-
-  if (secondWave.length === 0) return firstResults;
-  await sleep(WAVE_DELAY_MS);
-
-  const secondResults = await Promise.all(
-    secondWave.map(async (item, index) => ({
-      slot: FIRST_WAVE_SIZE + index,
-      archetype: item.archetype,
-      png: await generateOne(item.prompt, styleId),
-    })),
-  );
-
-  return [...firstResults, ...secondResults];
 }
