@@ -295,7 +295,7 @@ export async function POST(request: Request) {
       return reject(
         {
           error:
-            "Recraft no ha devuelto las láminas y no se ha consumido tu cupo diario. Reinténtalo en unos segundos; si persiste, avísanos.",
+            "La fragua no ha devuelto las láminas y no se ha consumido tu cupo diario. Reinténtalo en unos segundos; si persiste, avísanos.",
           remainingToday: unlimited ? UNLIMITED_REMAINING : (dailyRemaining ?? 0) + 1,
         },
         502,

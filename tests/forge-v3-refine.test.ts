@@ -216,6 +216,7 @@ describe("POST /api/forge/refine", () => {
     expect(calls[0].body.prompt).toBeUndefined();
     expect(calls[0].body.model).toBeUndefined();
     expect(calls[0].body.zdr).toBe(true);
+    expect(calls[0].body.size).toBe("1024x1024");
     expect(typeof calls[0].body.image).toBe("string");
     expect(String(calls[0].body.image).length).toBeGreaterThan(100);
   });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRender } from "@/lib/forge/jobStore";
+import { parseStoryMaterialQuery } from "@/lib/forge/materialScenes";
 import { renderStoryCard } from "@/lib/forge/storyCard";
 
 export const runtime = "nodejs";
@@ -12,7 +13,7 @@ const NO_STORE = {
   "X-Robots-Tag": "noindex, nofollow",
 } as const;
 
-export async function GET(_request: Request, context: { params: Promise<{ renderId: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ renderId: string }> }) {
   const { renderId } = await context.params;
   if (!/^[a-zA-Z0-9-]{8,80}$/.test(renderId)) {
     return NextResponse.json({ error: "Lámina no válida" }, { status: 400, headers: NO_STORE });
@@ -26,7 +27,8 @@ export async function GET(_request: Request, context: { params: Promise<{ render
     );
   }
 
-  const png = await renderStoryCard(mask);
+  const materialOptions = parseStoryMaterialQuery(new URL(request.url));
+  const png = await renderStoryCard(mask, materialOptions);
   return new NextResponse(new Uint8Array(png), {
     status: 200,
     headers: {

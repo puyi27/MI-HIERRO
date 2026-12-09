@@ -190,6 +190,12 @@ export async function POST(request: Request) {
       { status: 200, headers: NO_STORE },
     );
   } catch (error) {
+    console.error("[forge-refine] upstream_error", {
+      action,
+      endpoint,
+      status: error instanceof RecraftV4Error ? error.status : 0,
+      detail: error instanceof RecraftV4Error ? error.detail.slice(0, 200) : "unknown",
+    });
     if (!adminSession) await releaseRefinement(jobId);
     await recordAiTelemetry({
       jobId,
@@ -202,7 +208,7 @@ export async function POST(request: Request) {
       detail: { action, upstream: error instanceof RecraftV4Error ? error.status : 0 },
     });
     return NextResponse.json(
-      { error: "Recraft no ha podido completar el ajuste. No se ha consumido tu ajuste gratuito." },
+      { error: "La fragua no ha podido completar el ajuste. No se ha consumido tu ajuste gratuito." },
       { status: 502, headers: NO_STORE },
     );
   }

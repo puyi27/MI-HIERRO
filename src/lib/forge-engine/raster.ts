@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { textToPath } from "@/lib/forge-engine/text-path";
+import { textToGlyphPaths, textToPath } from "@/lib/forge-engine/text-path";
 import { extractPathData } from "@/lib/forge-engine/compiler";
 import type { PreviewTexture } from "@/types/forge";
 
@@ -181,14 +181,14 @@ function watermarkSvg(width: number, height: number, lightSurface: boolean): str
     const offset = row % 2 === 0 ? 0 : stepX / 2;
     for (let x = -stepX; x < width + stepX; x += stepX) {
       groups.push(
-        `<g transform="translate(${Math.round(x + offset)} ${Math.round(y)}) rotate(-28)"><path d="${pathData}" fill="${markFill}" fill-opacity="${markOpacity}"/></g>`,
+        `<g transform="translate(${Math.round(x + offset)} ${Math.round(y)}) rotate(-28)"><path d="${pathData}" fill="${markFill}" fill-opacity="${markOpacity}" fill-rule="evenodd"/></g>`,
       );
     }
   }
 
   const domain = textToPath("mihierro.es", "cinzel", { size: 13, tracking: 0.24 });
   groups.push(
-    `<g transform="translate(${Math.round(width - domain.width - 34)} ${Math.round(height - 34)})"><path d="${domain.pathData}" fill="${domainFill}" fill-opacity="0.52"/></g>`,
+    `<g transform="translate(${Math.round(width - domain.width - 34)} ${Math.round(height - 34)})"><path d="${domain.pathData}" fill="${domainFill}" fill-opacity="0.52" fill-rule="evenodd"/></g>`,
   );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${groups.join("")}</svg>`;
@@ -418,11 +418,14 @@ export async function renderMaskPreview(maskPng: Buffer, options: PreviewOptions
 }
 
 export async function renderBrandSignature(label: string, options: { width: number; ink: string }): Promise<Buffer> {
-  const { pathData, width } = textToPath(label, "cinzel", { size: 150, tracking: 0.18 });
-  const canvasWidth = Math.ceil(width) + 80;
-  const canvasHeight = 300;
-  const scene = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasWidth}" height="${canvasHeight}" viewBox="0 0 ${canvasWidth} ${canvasHeight}"><g transform="translate(40 230)"><path d="${pathData}" fill="${options.ink}"/></g></svg>`;
-  const rendered = await sharp(Buffer.from(scene), { density: 300 }).png().toBuffer();
+  const { glyphPaths, width } = textToGlyphPaths(label, "cinzel", { size: 72, tracking: 0.16 });
+  const canvasWidth = Math.max(120, Math.ceil(width) + 96);
+  const canvasHeight = 160;
+  const pathsMarkup = glyphPaths
+    .map((d) => `<path d="${d}" fill="${options.ink}" fill-rule="evenodd"/>`)
+    .join("");
+  const scene = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasWidth}" height="${canvasHeight}" viewBox="0 0 ${canvasWidth} ${canvasHeight}"><g transform="translate(48 118)">${pathsMarkup}</g></svg>`;
+  const rendered = await sharp(Buffer.from(scene), { density: 144 }).png().toBuffer();
   return sharp(rendered)
     .trim({ threshold: 1 })
     .resize({ width: Math.max(1, Math.round(options.width)), fit: "inside" })

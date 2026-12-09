@@ -43,7 +43,7 @@ export const CANON_DIRECTIVES = [
   },
   {
     es: "Un único gesto arquitectónico elegante por marca, con pies acampanados de yunque y terminales limpios.",
-    en: "One single clean architectural gesture per mark, flared anvil feet and clean hammer-forged terminals.",
+    en: "One single clean architectural gesture per mark, flared serif feet and clean forged terminals.",
   },
 ] as const;
 
@@ -174,7 +174,7 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Upright Roman capitals reading left to right united by a shared upright stem or welded mid-height horizontal belt bar with flared anvil feet.",
     clauseEn:
-      "welded capitals reading left to right, joined by mid-height horizontal belt bar or shared stem, flared anvil feet",
+      "Roman flared serif capitals left to right via shared stem or welded belt bar, flared serif feet",
     fabricationEn: "continuous belt weld or shared axis preserves wide open counters for clean hot branding",
     signature: /belt bar|shared (?:upright |vertical |diagonal |central )?(?:stem|axis|shaft|bar)|parallel diagonal|spear-point|ruler/i,
     clientReasonEs: "Iniciales erguidas unidas por faja horizontal soldada o asta compartida con pies acampanados de yunque.",
@@ -188,7 +188,7 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Harmonic wrought-iron ligature united via continuous lower forged bridge, upper serif bridge or dorsal mid-flank tangency.",
     clauseEn:
-      "welded capitals reading left to right via continuous lower forged bridge welded tangentially, flared anvil feet, open counters",
+      "Roman capitals intertwined via harmonic crossing and continuous lower forged bridge, flared serif feet",
     fabricationEn: "single tangential weld keeps curved and vertical strokes intact with ample anti-blotch clearance",
     signature: /forged bridge|spur-bridge|tangential|dorsal|scroll|concentric|angular bridge|ligature|intertwined/i,
     clientReasonEs: "Ligadura continua de herrero mediante puente soldado y abrazo tangencial con curvas íntegras.",
@@ -230,7 +230,7 @@ export const WELD_ARCHITECTURES: Record<ArchetypeV3, WeldArchitecture> = {
     blueprintEn:
       "Lower feet welded seamlessly onto an upward-curving crescent moon cradle base with flared horn tips or open two-prong anchor.",
     clauseEn:
-      "welded capitals reading left to right anchored seamlessly onto an upward-curving crescent moon cradle with flared crescent tips",
+      "welded capitals reading left to right anchored seamlessly onto one sleek thin upward crescent moon cradle underneath",
     fabricationEn: "seamless basal weld removes disconnected floating elements and strengthens casting bridges",
     signature: /crescent moon cradle|stirrup|spur yoke|anchor|escutcheon bracket|anvil square|semicircle cradle/i,
     clientReasonEs: "Pies soldados directamente sobre una media luna ascendente andaluza de puntas acampanadas sin piezas sueltas.",
@@ -409,8 +409,8 @@ export function singleLetterBan(initials: string): string {
 }
 
 const SINGLE_SCHOOL_ANCHOR_LEADS: Record<SchoolV3, string> = {
-  TRADICIONAL: "Flat pure black #000000 Spanish cattle brand, Jerez forged",
-  MONOGRAMA: "Flat solid black #000000 Spanish PRE stud brand, haute-joaillerie",
+  TRADICIONAL: "Flat pure black #000000 Spanish cattle brand, Roman serif",
+  MONOGRAMA: "Flat solid black #000000 Spanish PRE stud brand, flared serif",
   HERALDICO: "Flat pure black #000000 Spanish rural heraldic brand, lapidary",
   GEOMETRICO: "Flat solid black #000000 minimalist geometric Spanish brand, forged",
 };
@@ -607,8 +607,8 @@ export function singleLetterFabrication(
 
 const PAIR_SCHOOL_ANCHORS: Record<SchoolV3, string> = {
   TRADICIONAL: "Flat pure black #000000 traditional Spanish cattle brand, hand-forged wrought-iron capitals",
-  MONOGRAMA: "Flat solid black #000000 Spanish PRE stud brand, haute-joaillerie wrought-iron capitals",
-  HERALDICO: "Flat pure black #000000 Spanish rural heraldic brand, lapidary wrought-iron capitals",
+  MONOGRAMA: "Flat solid black #000000 Spanish PRE stud brand, flared serif wrought-iron capitals",
+  HERALDICO: "Flat pure black #000000 Spanish rural heraldic brand, lapidary Roman capitals",
   GEOMETRICO: "Flat solid black #000000 minimalist geometric Spanish brand, compass-and-ruler capitals",
 };
 
@@ -696,7 +696,7 @@ export const RECRAFT_V4_POSITIVE_VOCABULARY = {
   ],
   openCountersLtr: [
     "reading left to right",
-    "side by side left to right",
+    "horizontally left to right",
     "intact S",
     "wide open counters",
     "ample crisp negative space",
@@ -748,7 +748,7 @@ export function buildInitialsForgeDirective(initials: string): string {
   }
   if (repeated) {
     rules.push(
-      `Repeated initials in "${initials}": keep characters strictly side by side left to right connected via flared lower base bridge, mid-height belt bar or welded crescent cradle so overlapping never invents an unwanted M/W/8 ghost letter.`,
+      `Repeated initials in "${initials}": keep characters aligned horizontally left to right connected via flared lower base bridge, mid-height belt bar or welded crescent cradle so overlapping never invents an unwanted M/W/8 ghost letter.`,
     );
   }
   if (stemless.length > 0 && straightOrDiag.length > 0) {

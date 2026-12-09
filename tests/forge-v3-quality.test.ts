@@ -163,6 +163,15 @@ describe("Quality Gate Fase A", () => {
     expect(result.phaseA.reasons).toContain("cobertura de tinta por encima del 38 % (marco o escudo pesado)");
   });
 
+  it("aprueba una marca esbelta de tres letras cuando el grosor relativo al alto del hierro es forjable", async () => {
+    const slenderLetters = canvas(
+      '<rect x="180" y="210" width="44" height="600" fill="#000000"/><rect x="490" y="210" width="44" height="600" fill="#000000"/><rect x="800" y="210" width="44" height="600" fill="#000000"/><rect x="180" y="490" width="664" height="44" fill="#000000"/>',
+    );
+    const result = await auditRasterPhaseA(await raster(slenderLetters), { useCase: "FORJA_FISICA" });
+    expect(result.phaseA.passed).toBe(true);
+    expect(result.phaseA.reasons).toEqual([]);
+  });
+
   it("rechaza más de 14 componentes conectados", async () => {
     const squares = Array.from({ length: 20 }, (_, index) => {
       const x = 120 + (index % 5) * 150;

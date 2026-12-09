@@ -20,7 +20,7 @@ export function V3StepInitials({
         Se leerán de izquierda a derecha, sin espejos ni giros. Todo lo demás lo resuelve la forja.
       </p>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2 lg:items-center">
+      <div className="mt-6 grid gap-5 lg:mt-8 lg:grid-cols-2 lg:items-center lg:gap-6">
         <div>
           <label htmlFor="v3-initials" className="eyebrow-muted">
             Iniciales del hierro
@@ -37,19 +37,32 @@ export function V3StepInitials({
             placeholder="JMR"
             aria-describedby="v3-initials-hint"
             data-testid="v3-initials-input"
-            className="field mt-2 text-center font-display text-3xl tracking-[0.35em] uppercase"
+            className="field mt-2 min-h-14 text-center font-display text-3xl tracking-[0.35em] uppercase sm:text-4xl"
           />
-          <p id="v3-initials-hint" className="mt-2 text-xs leading-relaxed text-forge-graphite">
+          <div className="mt-4 flex justify-center gap-2.5 lg:justify-start">
+            {[0, 1, 2].map((slot) => (
+              <span
+                key={slot}
+                aria-hidden
+                className={`flex h-12 w-11 items-center justify-center border font-display text-lg sm:h-14 sm:w-12 sm:text-xl ${
+                  letters[slot] ? "border-forge-leather bg-forge-white text-forge-ink" : "border-dashed border-forge-border text-forge-graphite/40"
+                }`}
+              >
+                {letters[slot] ?? "·"}
+              </span>
+            ))}
+          </div>
+          <p id="v3-initials-hint" className="mt-3 text-xs leading-relaxed text-forge-graphite">
             Solo letras A–Z y Ñ · máximo 3 · sin números, sin símbolos.
           </p>
-          <p className="mt-2 flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.14em] text-forge-leather">
-            <Lock className="h-3.5 w-3.5" aria-hidden />
-            El nombre completo no se envía a Recraft
+          <p className="mt-2 flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.12em] text-forge-leather">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            El nombre completo nunca sale del taller
           </p>
         </div>
 
         <div className="border border-forge-border bg-forge-white p-1.5">
-          <div className="flex aspect-square max-h-[280px] items-center justify-center border border-forge-border bg-forge-void p-8">
+          <div className="flex h-[180px] w-full items-center justify-center border border-forge-border bg-forge-void p-6 sm:h-[230px] sm:p-8 lg:h-[260px]">
             {letters.length > 0 ? (
               <span
                 aria-hidden
@@ -61,24 +74,10 @@ export function V3StepInitials({
               <span className="text-xs uppercase tracking-[0.2em] text-forge-graphite">Sin iniciales</span>
             )}
           </div>
-          <p className="border-t border-forge-border px-4 py-3 text-[0.6rem] uppercase tracking-[0.16em] text-forge-graphite">
-            Vista orientativa · el hierro final se forja con Recraft V4
+          <p className="border-t border-forge-border px-3 py-2.5 text-[0.62rem] uppercase tracking-[0.14em] text-forge-graphite sm:px-4 sm:py-3">
+            Vista orientativa · el hierro definitivo se compone a medida en la fragua
           </p>
         </div>
-      </div>
-
-      <div className="mt-8 flex gap-3">
-        {[0, 1, 2].map((slot) => (
-          <span
-            key={slot}
-            aria-hidden
-            className={`flex h-14 w-12 items-center justify-center border font-display text-xl ${
-              letters[slot] ? "border-forge-leather text-forge-ink" : "border-dashed border-forge-border text-forge-graphite/40"
-            }`}
-          >
-            {letters[slot] ?? "·"}
-          </span>
-        ))}
       </div>
     </div>
   );

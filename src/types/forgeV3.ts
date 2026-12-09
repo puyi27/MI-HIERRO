@@ -73,15 +73,15 @@ export const V3_PROFILE_META: Record<ProfileV3, { label: string; emphasis: strin
   },
   YEGUADA_PRE: {
     label: "Yeguada PRE",
-    emphasis: "Elegancia, arco abierto y remate noble sin joyería.",
+    emphasis: "Nobleza ecuestre para marroquinería, cuero y cancela.",
   },
   NOVILLERO: {
     label: "Novillero",
-    emphasis: "Marca personal compacta, legible en capote y polo.",
+    emphasis: "Marca personal compacta, legible en capote de brega y polo.",
   },
   PARTICULAR: {
-    label: "Finca particular",
-    emphasis: "Monograma sobrio de familia para portón y cuadra.",
+    label: "Casa o Finca",
+    emphasis: "Monograma familiar para casa, cancela, sello y papelería.",
   },
 };
 
@@ -140,6 +140,7 @@ export const forgeSessionRequestSchema = z
     finial: z.enum(V3_FINIAL_CHOICES).default("AUTO"),
     strokeCharacter: z.enum(V3_STROKE_CHARACTERS).default("EQUILIBRADO"),
     blacksmithNote: blacksmithNoteSchema,
+    fresh: z.boolean().optional(),
   })
   .strict();
 

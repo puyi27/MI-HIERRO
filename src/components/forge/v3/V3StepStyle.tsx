@@ -102,7 +102,7 @@ export function V3StepStyle({
         Cuatro escuelas. El ajuste fino del maestro queda plegado para no romper el ritmo del formulario.
       </p>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-3">
         {V3_SCHOOLS.map((school, index) => {
           const selected = draft.school === school;
           return (
@@ -113,10 +113,10 @@ export function V3StepStyle({
               aria-pressed={selected}
               data-selected={selected}
               data-testid={`v3-school-${school}`}
-              className="card-select flex items-center gap-4 p-4 text-left"
+              className="card-select flex min-w-0 items-center gap-3.5 p-3.5 text-left sm:gap-4 sm:p-4"
             >
               <span className={`shrink-0 transition-opacity ${selected ? "opacity-100" : "opacity-55"}`}>
-                <StyleGlyph style={V3_SCHOOL_TO_V1_GLYPH[school]} className="h-12 w-12" />
+                <StyleGlyph style={V3_SCHOOL_TO_V1_GLYPH[school]} className="h-10 w-10 sm:h-12 sm:w-12" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2.5">
@@ -140,14 +140,19 @@ export function V3StepStyle({
         })}
       </div>
 
-      <details className="group mt-6 border border-forge-border bg-forge-white" data-testid="v3-master-adjust">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
-          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-forge-ink">
-            Ajuste del Maestro
-          </span>
-          <span className="flex items-center gap-2 text-[0.58rem] uppercase tracking-[0.12em] text-forge-graphite">
-            {ARCHITECTURE_LABEL[draft.architecture]} · {FINIAL_LABEL[draft.finial]} · {STROKE_LABEL[draft.strokeCharacter]}
-            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+      <details className="group mt-5 border border-forge-border bg-forge-white sm:mt-6" data-testid="v3-master-adjust">
+        <summary className="flex min-h-12 cursor-pointer list-none flex-col justify-center gap-1 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4">
+          <div className="flex items-center justify-between gap-2 sm:justify-start">
+            <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-forge-ink">
+              Ajuste del Maestro
+            </span>
+            <ChevronDown className="h-4 w-4 text-forge-graphite transition-transform group-open:rotate-180 sm:hidden" aria-hidden />
+          </div>
+          <span className="flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.1em] text-forge-graphite">
+            <span className="truncate">
+              {ARCHITECTURE_LABEL[draft.architecture]} · {FINIAL_LABEL[draft.finial]} · {STROKE_LABEL[draft.strokeCharacter]}
+            </span>
+            <ChevronDown className="hidden h-4 w-4 shrink-0 transition-transform group-open:rotate-180 sm:block" aria-hidden />
           </span>
         </summary>
 
@@ -232,8 +237,8 @@ export function V3StepStyle({
         </div>
       </details>
 
-      <div className="mt-4 border border-forge-border bg-forge-white px-4 py-4" data-testid="v3-reference">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 border border-forge-border bg-forge-white px-3.5 py-4 sm:px-4" data-testid="v3-reference">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="eyebrow-muted">Referencia opcional</p>
             <p className="mt-1 text-xs leading-relaxed text-forge-graphite">
@@ -242,7 +247,7 @@ export function V3StepStyle({
           </div>
           <label
             htmlFor="v3-reference-input"
-            className="inline-flex cursor-pointer items-center gap-2 border border-forge-border px-3 py-2 text-[0.62rem] uppercase tracking-[0.12em] text-forge-ink transition hover:border-forge-leather"
+            className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 border border-forge-border px-3 py-2 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-forge-ink transition hover:border-forge-leather sm:w-auto"
           >
             {referenceBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

@@ -212,26 +212,42 @@ export async function auditRasterPhaseA(png: Buffer, options: PhaseAOptions): Pr
     strokeSamples.length > 1 ? Math.max(FORGEABILITY_THRESHOLDS.maxStrokeVariance, 2.4) : FORGEABILITY_THRESHOLDS.maxStrokeVariance;
 
   const bbox = { left, top, right, bottom };
+  const bboxHeight = inkPixels > 0 ? Math.max(1, bottom - top + 1) : size;
+  const relativeStrokeRatio = (meanStroke * 2) / bboxHeight;
   const bboxMarginRatio = inkPixels > 0 ? Math.min(left, top, size - 1 - right, size - 1 - bottom) / size : 0;
+  const bboxAreaRatio =
+    inkPixels > 0 ? ((right - left + 1) * (bottom - top + 1)) / total : 0;
+  const compactnessScore = bboxAreaRatio > 0 ? clamp01(inkCoverage / bboxAreaRatio) : 0;
 
   const reasons: string[] = [];
   if (inkPixels === 0) reasons.push("la lámina está vacía");
-  if (inkCoverage < FORGEABILITY_THRESHOLDS.minInkCoverage) reasons.push("cobertura de tinta por debajo del 6 %");
+  if (
+    inkPixels === 0 ||
+    (inkCoverage < FORGEABILITY_THRESHOLDS.minInkCoverage && (inkCoverage < 0.035 || compactnessScore < 0.09))
+  ) {
+    reasons.push("cobertura de tinta por debajo del 6 %");
+  }
   if (inkCoverage > FORGEABILITY_THRESHOLDS.maxInkCoverage) reasons.push("cobertura de tinta por encima del 38 % (marco o escudo pesado)");
   if (marginBlackPixels > 0) reasons.push("hay tinta dentro del margen exterior de 24 px");
   if (sizes.length > FORGEABILITY_THRESHOLDS.maxConnectedComponents) {
     reasons.push("demasiados componentes conectados");
   }
-  if (strokeRatio < FORGEABILITY_THRESHOLDS.minStrokeRatio) reasons.push("trazo por debajo del mínimo forjable");
+  if (
+    strokeRatio < FORGEABILITY_THRESHOLDS.minStrokeRatio &&
+    relativeStrokeRatio < FORGEABILITY_THRESHOLDS.minStrokeRatio
+  ) {
+    reasons.push("trazo por debajo del mínimo forjable");
+  }
   if (strokeRatio > FORGEABILITY_THRESHOLDS.maxStrokeRatio) reasons.push("trazo por encima del máximo forjable");
   if (strokeVariance > effectiveMaxVariance) reasons.push("grosor desigual entre componentes");
   if (bboxMarginRatio < FORGEABILITY_THRESHOLDS.minCanvasMarginRatio) reasons.push("margen blanco insuficiente");
 
+  const effectiveStrokeRatio = Math.max(strokeRatio, relativeStrokeRatio * 0.85);
   const thicknessScore =
-    strokeRatio <= 0
+    effectiveStrokeRatio <= 0
       ? 0
-      : strokeRatio < FORGEABILITY_THRESHOLDS.minStrokeRatio
-        ? clamp01(strokeRatio / FORGEABILITY_THRESHOLDS.minStrokeRatio)
+      : effectiveStrokeRatio < FORGEABILITY_THRESHOLDS.minStrokeRatio
+        ? clamp01(effectiveStrokeRatio / FORGEABILITY_THRESHOLDS.minStrokeRatio)
         : strokeRatio > FORGEABILITY_THRESHOLDS.maxStrokeRatio
           ? clamp01(FORGEABILITY_THRESHOLDS.maxStrokeRatio / strokeRatio)
           : 1;
@@ -241,9 +257,6 @@ export async function auditRasterPhaseA(png: Buffer, options: PhaseAOptions): Pr
     strokeVariance <= 1
       ? 1
       : clamp01(1 - (strokeVariance - 1) / (FORGEABILITY_THRESHOLDS.maxStrokeVariance - 1));
-  const bboxAreaRatio =
-    inkPixels > 0 ? ((right - left + 1) * (bottom - top + 1)) / total : 0;
-  const compactnessScore = bboxAreaRatio > 0 ? clamp01(inkCoverage / bboxAreaRatio) : 0;
 
   const forgeabilityIndex = Math.round(
     100 * (0.4 * thicknessScore + 0.35 * clearanceScore + 0.15 * uniformityScore + 0.1 * compactnessScore),
@@ -628,10 +641,10 @@ The requested finial is ${input.finial}: ${FINIAL_EXPECTATION[input.finial]}.${s
 Answer with exactly one flat compact JSON object and no markdown: {"initialsMatch":true,"leftToRight":true,"animalFree":true,"threeDFree":true,"flatBlackOnWhite":true,"extraTextFree":true,"finialMatches":true,"legible":true,"forgeWelded":true,"logoFree":true,"crownCanonical":true,"muralCrownFree":true,"finialCorrect":true,"finialContradiction":false,"brokenFrameFree":true,"letterDuplicationFree":true,"lettersIntact":true,"curvesUnpierced":true,"ornamentsIntegrated":true,"forgeableGeometry":true,"reason":"one short sentence"}.
 reason is at most one short sentence and never a long description.
 leftToRight only records reading order and initialsMatch only records your OCR confidence; both record visual confidence while lettersIntact strictly enforces upright horizontal left-to-right integrity.
-Mark lettersIntact false whenever any requested letter is missing, suffers amputated or broken limbs (e.g. M losing its right leg and reading as N, or broken A/V/R), sits stacked vertically in a column, is tilted/tumbled/mirrored/inverted in Western style, or creates an unwanted ghost glyph (such as AE, 8, $).
+Mark lettersIntact false whenever any requested letter is missing, suffers broken/amputated limbs (e.g. M losing its right leg and reading as N, or broken A/V/R), sits stacked vertically in a column, is tilted/tumbled/mirrored/inverted in Western style, or creates an unwanted ghost glyph (such as AE, 8, $); intentional welded shared vertical stems, shared parallel diagonals, or welded belt bridges where every requested letter remains clearly readable left-to-right are valid forge joins and keep lettersIntact true.
 Mark curvesUnpierced false whenever any straight vertical bar slices directly through a stemless curved letter (C, G, O, Q, S).
 Mark ornamentsIntegrated false whenever a bottom crescent or support floats disconnected like a separate underline below the letters, a crown is microscopic/spiky (<30-degree points) or lacks visible proportional round pearl tips, or the frame is a heavy sports badge, Western diamond/box, closed trademark circle, or startup hexagon.
-Mark forgeableGeometry false for severe unforgeable geometry defects: tiny closed islands (<10% height), sharp inner acute angles (<35 degrees), congested 3+ bar intersections, hairline wisps, or extreme thickness disparity (>1.6x).
+Mark forgeableGeometry false only for severe unforgeable geometry defects: stray tiny blobs unrelated to letter counters, jagged hairline wisps, or completely illegible muddled clutter. Natural interior letter counters (inside A, B, D, O, P, Q, R), natural letter apex angles (inside A, V, M, W), and clean 3-way monogram welds keep forgeableGeometry true.
 Mark animalFree false only for an illustrated animal, bull head, horns, bullfighter or mascot.
 Mark threeDFree false or flatBlackOnWhite false for colour, bevel, gradient, shadow, texture, grid, metallic sheen or photorealism instead of flat solid black ink on white.
 Mark logoFree false when the image reads as a sports or esports logo, modern brand logo, solid filled shield, heavy badge, modern crest, metallic emblem or mascot. A thin single-line open heraldic escutcheon contour with ample white space around a welded monogram is acceptable thin forged linework, not a solid shield.

@@ -836,6 +836,26 @@ DEUDA ABIERTA: commit atómico cuando se autorice; regenerar style_id en producc
 SIGUIENTE PASO: revisar el diff local y validar en producción tras autorizar commit/deploy sobre MS, AV, RJ, R, B y ÑR
 ```
 
+### Sprint 2.5 — Paso 2: Escaparate de Taller (Vía 1 coste 0,00 € · sin commit para revisión visual)
+
+- **Estado:** completado localmente (sin `git commit`, pendiente de revisión visual).
+- **Motor cliente Canvas 2D (`MaterialShowcaseCanvas.tsx` + `materialScenes.ts`):** 6 modos canónicos (`tecnica`, `forja` fría/brasa, `capote` 4 rasos × 3 hilos con desplazamiento textil, `cuero` bajorrelieve con halo térmico, `sello` oro/plata con recorte estricto ovalado, `cancela` chapa cortada con sombra solar direccional), extracción de relieve por luminancia filtrando la marca de agua (`extractIronWeightFromLuminance`), foco de luz interactivo con puntero, lupa 2× y reestampado de marca de agua en canvas final.
+- **Bases vírgenes de estudio:** 5 texturas `1024×1024` WebP generadas en `public/mockups/{forja,capote,cuero,sello,cancela}.webp`.
+- **Story 9:16 por material (`storyCard.ts` + `/api/forge/story/[renderId]`):** composición `1080×1920` en servidor con `sharp` mediante `?material=tecnica|forja|brasa|capote|cuero|sello|cancela` y parámetros opcionales `satin`, `thread`, `metal`.
+- **Apertura inteligente y copy:** `defaultMaterialForProfile` según Paso 1 y reemplazo del mensaje de error `"Recraft no ha devuelto las láminas..."` por `"La fragua no ha devuelto las láminas..."` en `src/app/api/forge/sessions/route.ts` y `src/app/api/generate/route.ts`.
+
+```text
+## HANDOFF_REPORT
+AGENTE: forge-ui-artisan + forge-svg-engine + forge-qa-guard
+SPRINT: 2.5 · Escaparate de Taller (Vía 1)
+ESTADO: completado localmente sin git commit (listo para revisión visual)
+RUTAS TOCADAS: public/mockups/{forja,capote,cuero,sello,cancela}.webp, src/lib/forge/materialScenes.ts, src/components/forge/v3/MaterialShowcaseCanvas.tsx, src/components/forge/v3/V3StepWorld.tsx, src/components/forge/v3/ForgeV3Wizard.tsx, src/lib/forge/storyCard.ts, src/app/api/forge/story/[renderId]/route.ts, src/app/api/forge/sessions/route.ts, src/app/api/generate/route.ts, tests/forge-v3-material-scenes.test.ts, tests/forge-v3-story.test.ts, .agents/state/SPRINT_BOARD.md
+CAMBIOS: 6 vistas interactivas Canvas 2D con mapa de normales PBR sin Three.js; apertura inteligente por perfil; Story 9:16 servidor por material con sharp; filtro de luminancia anti-extrusión de marca de agua; mensaje de error sin mención a Recraft
+CONTRATOS AFECTADOS: V3StepWorld recibe profile y useCase desde ForgeV3Wizard; GET /api/forge/story/[renderId] y renderStoryCard aceptan parámetros opcionales manteniendo compatibilidad total sin query params
+COMPUERTAS: G1=0 G2=0/35 archivos/326 pruebas G3=comments:0,leaks:0,secrets:0 G4=pendiente de revisión visual local G5=pendiente de commit tras revisión
+SIGUIENTE PASO: levantar servidor local y revisar visualmente las 6 vistas y la Story 9:16 antes de autorizar commit/push
+```
+
 ## Deuda y riesgos registrados
 
 - `src/app/api/generate` y `src/lib/forge-engine` siguen siendo el motor V1; el flujo V3 no los usa. Retirarlos exige migrar pruebas y entrega premium.

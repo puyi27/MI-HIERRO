@@ -46,7 +46,7 @@ export const maxDuration = 300;
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" } as const;
 const FORGE_SESSION_LIMIT = 1;
 const FORGE_SESSION_WINDOW_SECONDS = 86400;
-const RETRY_TIME_BUDGET_MS = 45_000;
+const RETRY_TIME_BUDGET_MS = 120_000;
 const SSE_KEEPALIVE_MS = 5_000;
 
 function forgeSessionDailyLimit(): number {
@@ -176,7 +176,7 @@ function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: 
   ];
   if (gate?.unwelded || summary.includes("unwelded") || summary.includes("separate") || summary.includes("typography")) {
     extra.push(
-      "Letters reading left to right with intact silhouettes united by a welded mid-height horizontal belt bar, continuous lower forged bridge, shared diagonal bar, or seamless crescent weld, flared anvil feet.",
+      "Roman flared serif letters reading left to right united by a natural shared axis or welded mid-height horizontal belt bar, continuous lower forged bridge or sleek crescent curve, flared serif feet.",
     );
   }
   if (
@@ -198,8 +198,10 @@ function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: 
   ) {
     extra.push(
       school === "GEOMETRICO"
-        ? "Minimalist geometric Spanish forged iron built with compass-and-ruler precision, open semicircular omega arch with square anvil feet, generous clean white interior."
-        : "Slender single-wire open heraldic cartouche with scrolled open base framing the welded capitals with ample white interior clearance.",
+        ? "Minimalist geometric Spanish forged iron built with compass-and-ruler precision, open semicircular omega arch with flared feet, generous clean white interior."
+        : school === "HERALDICO"
+          ? "Slender single-wire open heraldic cartouche with scrolled open base framing the welded capitals with ample white interior clearance."
+          : "Classic unframed Roman flared serif monogram with wide open counters and generous white margin.",
     );
   }
   return `${basePrompt} ${extra.join(" ")}`;
@@ -339,7 +341,7 @@ async function runForgeSession(
   const jobId = snapshot.jobId;
   const now = () => Date.now();
 
-  if (cacheKey) {
+  if (cacheKey && !request.fresh) {
     const cached = await readSemanticCache(cacheKey);
     if (cached) {
       const proposals = await runCachedSession(
@@ -626,7 +628,7 @@ async function runForgeSession(
     });
   }
 
-  if (cacheKey) {
+  if (cacheKey && !request.fresh) {
     const entries: SemanticCacheEntry[] = [];
     for (const [slot] of approved) {
       const proposal = proposals.find((item) => item.slot === slot);
@@ -641,7 +643,7 @@ async function runForgeSession(
         ...(proposal.clientReasonEs ? { clientReasonEs: proposal.clientReasonEs } : {}),
       });
     }
-    if (entries.length > 0) {
+    if (entries.length === 5) {
       await writeSemanticCache(cacheKey, { version: SEMANTIC_CACHE_VERSION, entries });
     }
   }
@@ -817,7 +819,7 @@ export async function POST(request: Request) {
         const code = error instanceof RecraftV4Error ? "RECRAFT_UNAVAILABLE" : "QUALITY_REJECTED";
         const message =
           error instanceof RecraftV4Error
-            ? "Recraft no ha devuelto las láminas. No se ha consumido tu cupo; reinténtalo en unos segundos."
+            ? "La fragua no ha devuelto las láminas. No se ha consumido tu cupo; reinténtalo en unos segundos."
             : "La auditoría de forja no ha podido completarse. No se ha consumido tu cupo.";
         await emit(forgeEventSchema.parse({ type: "failed", jobId, at: Date.now(), code, message }));
         outcome = { status: "FAILED", proposals: 0, generated: 0, retries: 0, rejected: 0, cached: false, costEur: 0 };

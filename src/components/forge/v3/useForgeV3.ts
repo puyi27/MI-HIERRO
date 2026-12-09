@@ -242,7 +242,7 @@ export function useForgeV3({ initialProfile }: { initialProfile: ProfileV3 }) {
     [],
   );
 
-  const forge = useCallback(async () => {
+  const forge = useCallback(async (options?: { fresh?: boolean }) => {
     const initials = normalizeInitials(draft.initials);
     if (!INITIALS_PATTERN.test(initials)) {
       setStatus("error");
@@ -261,6 +261,7 @@ export function useForgeV3({ initialProfile }: { initialProfile: ProfileV3 }) {
       finial: draft.finial,
       strokeCharacter: draft.strokeCharacter,
       blacksmithNote: draft.blacksmithNote.slice(0, NOTE_LIMIT),
+      ...(options?.fresh ? { fresh: true } : {}),
     };
     if (reference) {
       payload.referenceImage = { mimeType: reference.mimeType, dataBase64: reference.dataBase64 };

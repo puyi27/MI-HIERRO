@@ -161,4 +161,43 @@ describe("reutilización en la sesión SSE", () => {
     expect(secondEvent.cached).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(10);
   });
+
+  it("omite la caché cuando se solicita una remesa nueva con fresh=true", async () => {
+    const cross = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#FFFFFF"/><rect x="482" y="150" width="60" height="724" fill="#000000"/><rect x="150" y="482" width="724" height="60" fill="#000000"/></svg>`;
+    const png = await sharp(Buffer.from(cross)).png().toBuffer();
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = await POST(sessionRequest(BASE_REQUEST, "device-cache-5"));
+    await first.text();
+    resetMemoryRateLimit();
+
+    const second = await POST(sessionRequest({ ...BASE_REQUEST, fresh: true }, "device-cache-6"));
+    const secondEvent = completedEvent(await second.text());
+    expect(secondEvent.cached).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+  });
+
+  it("nunca guarda sesiones incompletas de menos de 5 arquetipos en la caché semántica", async () => {
+    const cross = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#FFFFFF"/><rect x="482" y="150" width="60" height="724" fill="#000000"/><rect x="150" y="482" width="724" height="60" fill="#000000"/></svg>`;
+    const empty = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#FFFFFF"/></svg>`;
+    const crossPng = await sharp(Buffer.from(cross)).png().toBuffer();
+    const emptyPng = await sharp(Buffer.from(empty)).png().toBuffer();
+    let call = 0;
+    const fetchMock = vi.fn(async () => {
+      call += 1;
+      const chosen = call === 2 || call === 6 ? emptyPng : crossPng;
+      return new Response(JSON.stringify({ data: [{ b64_json: chosen.toString("base64") }] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = { ...BASE_REQUEST, initials: "ZV" };
+    const first = await POST(sessionRequest(req, "device-cache-7"));
+    const firstEvent = completedEvent(await first.text());
+    expect((firstEvent.proposals as unknown[]).length).toBe(4);
+    expect(await readSemanticCache(semanticCacheKey(req)!)).toBeNull();
+  });
 });

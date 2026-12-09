@@ -49,6 +49,7 @@ export interface InpaintBody {
 
 export interface VariateBody {
   image: string;
+  size: "1024x1024";
   zdr: true;
   n: 1;
   response_format: "b64_json";
@@ -133,6 +134,7 @@ export function buildInpaintBody(prompt: string, image: Buffer, mask: Buffer, st
 export function buildVariateBody(image: Buffer): VariateBody {
   return {
     image: imageBase64(image),
+    size: "1024x1024",
     zdr: true,
     n: 1,
     response_format: "b64_json",

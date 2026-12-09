@@ -65,4 +65,38 @@ describe("tarjeta Story 9:16", () => {
     });
     expect(invalid.status).toBe(400);
   });
+
+  it("compone la Story 9:16 en servidor para burladero, polo, forja, brasa, capote, cuero, sello y cancela sin SVG", async () => {
+    const renderId = "story-material-0001";
+    await putRender(renderId, (await mask()).toString("base64"));
+
+    const queries = [
+      "?material=burladero&paint=BLANCO_CAL",
+      "?material=burladero&paint=ORO_ALBERO",
+      "?material=forja",
+      "?material=brasa",
+      "?material=polo&polo=VERDE_BOTELLA&thread=ORO",
+      "?material=polo&polo=MARINO&thread=ROSA_CAPOTE",
+      "?material=polo&polo=ROSA_CAPOTE&thread=PLATA",
+      "?material=capote&ink=NEGRA",
+      "?material=cuero",
+      "?material=sello&metal=plata",
+      "?material=cancela",
+    ];
+    await Promise.all(
+      queries.map(async (query) => {
+        const response = await getStory(new Request(`http://localhost:3000/api/forge/story/${renderId}${query}`), {
+          params: Promise.resolve({ renderId }),
+        });
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Content-Type")).toBe("image/png");
+        const buf = Buffer.from(await response.arrayBuffer());
+        const meta = await sharp(buf).metadata();
+        expect(meta.width).toBe(1080);
+        expect(meta.height).toBe(1920);
+        expect(buf.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+        expect(buf.toString("utf8")).not.toContain("<svg");
+      }),
+    );
+  }, 60_000);
 });

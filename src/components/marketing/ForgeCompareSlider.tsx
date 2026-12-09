@@ -18,13 +18,17 @@ export function ForgeCompareSlider() {
             itemOne={
               <ReactCompareSliderImage
                 src="/images/taller-forja.jpg"
-                alt="Taller de forja"
+                alt="Forja artesanal en taller"
+                className="photo-editorial h-full w-full object-cover"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             }
             itemTwo={
               <ReactCompareSliderImage
-                src="/images/hierro-final.jpg"
-                alt="Hierro forjado"
+                src="/images/detalle-cuero.jpg"
+                alt="Marca en cuero y guarnicionería"
+                className="photo-editorial h-full w-full object-cover"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             }
             className="aspect-[4/3] w-full"
@@ -32,10 +36,15 @@ export function ForgeCompareSlider() {
         ) : (
           <img
             src="/images/taller-forja.jpg"
-            alt="Taller de forja"
-            className="aspect-[4/3] w-full object-cover"
+            alt="Forja artesanal en taller"
+            className="photo-editorial aspect-[4/3] w-full object-cover"
           />
         )}
+      </div>
+      <div className="flex items-center justify-between gap-2 px-3 py-2 text-[0.62rem] uppercase tracking-[0.14em] text-forge-paper/80">
+        <span>Forja en taller</span>
+        <span className="text-forge-gold">Del yunque al oficio</span>
+        <span>Cuño en piel</span>
       </div>
     </div>
   )

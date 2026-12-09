@@ -1040,4 +1040,27 @@ describe("director creativo V3", () => {
     const seal = result.prompts.find((item) => item.archetype === "ARQ_SELLO_ANCLA");
     expect(seal?.prompt).toContain("chamfered geometric U-cradle");
   });
+
+  it("compacta propuestas de Gemini ligeramente por encima de 48 tokens con guion sin caer al fallback", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    directorState.response = geminiResponse((proposal) => {
+      if (proposal.archetype === "ARQ_ASTA_COMPARTIDA") {
+        return {
+          ...proposal,
+          prompt: `${styleAnchor("AB", "TRADICIONAL")}, hand-forged wrought-iron uppercase "AB" left-to-right sharing central vertical iron bar, mid-height welded crossbar, flared anvil feet, wide open counters, ample crisp negative space, stately balance.`,
+        };
+      }
+      return proposal;
+    });
+    const result = await directStructures({
+      request,
+      sanitizedNote: sanitizeBlacksmithNote(""),
+    });
+    expect(result.source).toBe("gemini");
+    expect(result.geminiProposals).toBe(5);
+    const shared = result.prompts.find((item) => item.archetype === "ARQ_ASTA_COMPARTIDA");
+    expect(shared?.prompt).toContain("flared anvil feet");
+    expect(hyphenWords(shared!.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
+    expect(SIDE_BY_SIDE_PATTERN.test(shared!.prompt)).toBe(false);
+  });
 });

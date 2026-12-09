@@ -19,16 +19,16 @@ const V3_STEPS = [
 
 function V3StepIndicator({ current }: { current: number }) {
   return (
-    <nav aria-label="Programa de forja V3" className="double-rule-y bg-forge-white px-4 py-3.5">
-      <ol className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:justify-center sm:gap-x-8">
+    <nav aria-label="Programa de forja V3" className="double-rule-y bg-forge-white px-2.5 py-2.5 sm:px-4 sm:py-3.5">
+      <ol className="grid grid-cols-4 gap-1 text-center sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8 sm:gap-y-2">
         {V3_STEPS.map((item, index) => {
           const step = index + 1;
           const active = step === current;
           const done = step < current;
           return (
-            <li key={item.roman} className="flex items-center gap-1.5">
+            <li key={item.roman} className="flex min-w-0 items-center justify-center">
               <span
-                className={`font-display text-xs tracking-[0.08em] transition sm:text-sm ${
+                className={`block truncate font-display text-[0.68rem] tracking-[0.04em] transition sm:text-sm sm:tracking-[0.08em] ${
                   active
                     ? "border-b-2 border-forge-gold pb-0.5 font-bold text-forge-grana"
                     : done
@@ -51,7 +51,11 @@ export function ForgeV3Wizard({ initialProfile }: { initialProfile: ProfileV3 })
   const { draft, status } = forge;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pb-24 pt-8 sm:px-8">
+    <div
+      className={`mx-auto w-full max-w-6xl px-4 pt-4 sm:px-8 sm:pt-8 ${
+        draft.step < 4 ? "pb-28 sm:pb-24" : "pb-12 sm:pb-16"
+      }`}
+    >
       <V3StepIndicator current={draft.step} />
 
       <motion.div
@@ -59,7 +63,7 @@ export function ForgeV3Wizard({ initialProfile }: { initialProfile: ProfileV3 })
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="mt-10"
+        className="mt-6 sm:mt-10"
       >
         {draft.step === 1 ? <V3StepProfile draft={draft} onChange={forge.update} /> : null}
         {draft.step === 2 ? <V3StepInitials draft={draft} onChange={forge.update} /> : null}
@@ -85,66 +89,86 @@ export function ForgeV3Wizard({ initialProfile }: { initialProfile: ProfileV3 })
             refineRemaining={forge.refineRemaining}
             storyUrl={forge.storyUrl}
             initials={draft.initials}
+            profile={draft.profile}
+            useCase={draft.useCase}
             error={forge.error}
             cached={forge.cached}
             adaptedNote={forge.adaptedNote}
-            onRetry={() => void forge.forge()}
+            onRetry={() => void forge.forge({ fresh: true })}
+            onForgeFresh={() => void forge.forge({ fresh: true })}
             onBack={() => forge.goToStep(3)}
           />
         ) : null}
       </motion.div>
 
-      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-forge-border pt-6">
-        <div>
-          {draft.step > 1 ? (
-            <button
-              type="button"
-              onClick={() => forge.goToStep(draft.step - 1)}
-              disabled={status === "forging"}
-              className="btn-ghost"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              Atrás
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={forge.reset}
-              className="inline-flex items-center gap-2 text-[0.68rem] uppercase tracking-[0.12em] text-forge-graphite transition hover:text-forge-ink"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-              Nuevo diseño
-            </button>
-          )}
-        </div>
+      <div
+        className={
+          draft.step < 4
+            ? "fixed inset-x-0 bottom-0 z-30 border-t border-forge-border bg-forge-paper/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:mt-12 lg:bg-transparent lg:px-0 lg:py-0 lg:pt-6 lg:backdrop-blur-none"
+            : "mt-10 border-t border-forge-border pt-6"
+        }
+      >
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+          <div>
+            {draft.step > 1 ? (
+              <button
+                type="button"
+                onClick={() => forge.goToStep(draft.step - 1)}
+                disabled={status === "forging"}
+                className="btn-ghost min-h-11 px-3.5 py-2.5 text-xs sm:px-5 sm:py-3"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden />
+                Atrás
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={forge.reset}
+                className="inline-flex min-h-11 items-center gap-2 px-1 text-[0.68rem] uppercase tracking-[0.12em] text-forge-graphite transition hover:text-forge-ink"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                Nuevo diseño
+              </button>
+            )}
+          </div>
 
-        <div className="flex flex-wrap gap-3">
-          {draft.step === 1 ? (
-            <button type="button" onClick={() => forge.goToStep(2)} className="btn-primary" data-testid="v3-next-1">
-              Continuar
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-          ) : null}
+          <div className="flex flex-1 justify-end gap-2.5 sm:flex-initial">
+            {draft.step === 1 ? (
+              <button
+                type="button"
+                onClick={() => forge.goToStep(2)}
+                className="btn-primary min-h-11 flex-1 px-4 py-2.5 text-xs sm:flex-initial sm:px-6 sm:py-3"
+                data-testid="v3-next-1"
+              >
+                Continuar
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </button>
+            ) : null}
 
-          {draft.step === 2 ? (
-            <button
-              type="button"
-              onClick={() => forge.goToStep(3)}
-              disabled={!forge.initialsValid}
-              className="btn-primary"
-              data-testid="v3-next-2"
-            >
-              Elegir escuela
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-          ) : null}
+            {draft.step === 2 ? (
+              <button
+                type="button"
+                onClick={() => forge.goToStep(3)}
+                disabled={!forge.initialsValid}
+                className="btn-primary min-h-11 flex-1 px-4 py-2.5 text-xs sm:flex-initial sm:px-6 sm:py-3"
+                data-testid="v3-next-2"
+              >
+                Elegir escuela
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </button>
+            ) : null}
 
-          {draft.step === 4 ? (
-            <button type="button" onClick={forge.reset} className="btn-ghost">
-              <RotateCcw className="h-4 w-4" aria-hidden />
-              Forjar otro hierro
-            </button>
-          ) : null}
+            {draft.step === 4 ? (
+              <button
+                type="button"
+                onClick={forge.reset}
+                className="btn-ghost min-h-11 flex-1 px-4 py-2.5 text-xs sm:flex-initial sm:px-5 sm:py-3"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden />
+                Forjar otro hierro
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
