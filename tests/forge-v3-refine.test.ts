@@ -18,7 +18,8 @@ const CROSS = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024
 
 interface CapturedCall {
   url: string;
-  body: Record<string, unknown>;
+  headers: Record<string, string>;
+  form: FormData;
 }
 
 let calls: CapturedCall[] = [];
@@ -90,7 +91,13 @@ beforeEach(async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+      const form = init?.body instanceof FormData ? init.body : new FormData();
+      const rawHeaders = new Headers(init?.headers);
+      const headers: Record<string, string> = {};
+      rawHeaders.forEach((v, k) => {
+        headers[k.toLowerCase()] = v;
+      });
+      calls.push({ url: String(input), headers, form });
       return new Response(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -121,19 +128,24 @@ describe("POST /api/forge/refine", () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("https://external.api.recraft.ai/v1/images/imageToImage");
-    expect(calls[0].body.model).toBe("recraftv4_1");
-    expect(calls[0].body.style_id).toBeUndefined();
-    expect(calls[0].body.style_match).toBeUndefined();
-    expect(calls[0].body.zdr).toBe(true);
-    expect(typeof calls[0].body.strength).toBe("number");
-    expect(calls[0].body.strength as number).toBeGreaterThanOrEqual(0.32);
-    expect(calls[0].body.strength as number).toBeLessThanOrEqual(0.42);
-    expect(calls[0].body.negative_prompt).toBeUndefined();
-    expect(calls[0].body.text_layout).toBeUndefined();
-    expect(calls[0].body.artistic_level).toBeUndefined();
-    expect(calls[0].body.negative_prompt).toBeUndefined();
-    expect(String(calls[0].body.prompt)).toContain('"AB"');
-    expect(calls[0].body.controls).toBeDefined();
+    expect(calls[0].headers["content-type"]).toBeUndefined();
+    expect(calls[0].form.get("model")).toBe("recraftv4_1");
+    expect(calls[0].form.get("style_id")).toBeNull();
+    expect(calls[0].form.get("style_match")).toBeNull();
+    const strength = Number(calls[0].form.get("strength"));
+    expect(strength).toBeGreaterThanOrEqual(0.32);
+    expect(strength).toBeLessThanOrEqual(0.42);
+    expect(calls[0].form.get("negative_prompt")).toBeNull();
+    expect(calls[0].form.get("text_layout")).toBeNull();
+    expect(calls[0].form.get("artistic_level")).toBeNull();
+    expect(String(calls[0].form.get("prompt"))).toContain('"AB"');
+    expect(JSON.parse(String(calls[0].form.get("controls")))).toEqual({
+      colors: [{ rgb: [0, 0, 0] }],
+      background_color: { rgb: [255, 255, 255] },
+    });
+    const uploadedImage = calls[0].form.get("image");
+    expect(uploadedImage).toBeInstanceOf(Blob);
+    expect((uploadedImage as Blob).size).toBeGreaterThan(100);
 
     const payload = JSON.parse(text) as { renderId: string; previewUrl: string; remaining: number };
     expect(payload.renderId).toBe(`${jobId}-u1`);
@@ -159,11 +171,12 @@ describe("POST /api/forge/refine", () => {
     expect(response.status).toBe(200);
 
     expect(calls[0].url).toBe("https://external.api.recraft.ai/v1/images/imageToImage");
-    expect(calls[0].body.model).toBe("recraftv3");
-    expect(calls[0].body.style_id).toBe("v3-tradicional");
-    expect(calls[0].body.style_match).toBeUndefined();
-    expect(calls[0].body.negative_prompt).toBe("photorealistic photo, bull head, horned animal, bullfighter, western american lettering, gradient, bevel, drop shadow, texture, engraving, grid, catalogue number, extra letters, mirrored initials, three-dimensional rendering, colour");
-    expect(calls[0].body.zdr).toBe(true);
+    expect(calls[0].form.get("model")).toBe("recraftv3");
+    expect(calls[0].form.get("style_id")).toBe("v3-tradicional");
+    expect(calls[0].form.get("style_match")).toBeNull();
+    expect(calls[0].form.get("negative_prompt")).toBe(
+      "photorealistic photo, bull head, horned animal, bullfighter, western american lettering, gradient, bevel, drop shadow, texture, engraving, grid, catalogue number, extra letters, mirrored initials, three-dimensional rendering, colour",
+    );
   });
 
   it("envía ADD_CROSS a inpaint solo con recraftv3, negative_prompt y máscara binaria", async () => {
@@ -175,15 +188,18 @@ describe("POST /api/forge/refine", () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("https://external.api.recraft.ai/v1/images/inpaint");
-    expect(calls[0].body.model).toBe("recraftv3");
-    expect(calls[0].body.style_id).toBe("v3-tradicional");
-    expect(typeof calls[0].body.negative_prompt).toBe("string");
-    expect(String(calls[0].body.negative_prompt).length).toBeGreaterThan(20);
-    expect(calls[0].body.style_match).toBeUndefined();
-    expect(calls[0].body.controls).toBeUndefined();
-    expect(calls[0].body.strength).toBeUndefined();
+    expect(calls[0].headers["content-type"]).toBeUndefined();
+    expect(calls[0].form.get("model")).toBe("recraftv3");
+    expect(calls[0].form.get("style_id")).toBe("v3-tradicional");
+    expect(typeof calls[0].form.get("negative_prompt")).toBe("string");
+    expect(String(calls[0].form.get("negative_prompt")).length).toBeGreaterThan(20);
+    expect(calls[0].form.get("style_match")).toBeNull();
+    expect(calls[0].form.get("controls")).toBeNull();
+    expect(calls[0].form.get("strength")).toBeNull();
 
-    const maskBuffer = Buffer.from(String(calls[0].body.mask), "base64");
+    const maskBlob = calls[0].form.get("mask") as Blob;
+    expect(maskBlob).toBeInstanceOf(Blob);
+    const maskBuffer = Buffer.from(await maskBlob.arrayBuffer());
     const { data, info } = await sharp(maskBuffer).greyscale().raw().toBuffer({ resolveWithObject: true });
     expect(info.width).toBe(1024);
     expect(info.height).toBe(1024);
@@ -198,7 +214,8 @@ describe("POST /api/forge/refine", () => {
     const response = await POST(request({ jobId, renderId: proposal.renderId, action: "REMOVE_FINIAL" }));
     expect(response.status).toBe(200);
 
-    const maskBuffer = Buffer.from(String(calls[0].body.mask), "base64");
+    const maskBlob = calls[0].form.get("mask") as Blob;
+    const maskBuffer = Buffer.from(await maskBlob.arrayBuffer());
     const { data } = await sharp(maskBuffer).greyscale().raw().toBuffer({ resolveWithObject: true });
     const lastRow = 1023 * 1024;
     expect(data[lastRow + 512]).toBe(255);
@@ -213,12 +230,14 @@ describe("POST /api/forge/refine", () => {
     expect(response.status).toBe(200);
 
     expect(calls[0].url).toBe("https://external.api.recraft.ai/v1/images/variateImage");
-    expect(calls[0].body.prompt).toBeUndefined();
-    expect(calls[0].body.model).toBeUndefined();
-    expect(calls[0].body.zdr).toBe(true);
-    expect(calls[0].body.size).toBe("1024x1024");
-    expect(typeof calls[0].body.image).toBe("string");
-    expect(String(calls[0].body.image).length).toBeGreaterThan(100);
+    expect(calls[0].headers["content-type"]).toBeUndefined();
+    expect(calls[0].form.get("prompt")).toBeNull();
+    expect(calls[0].form.get("model")).toBeNull();
+    expect(calls[0].form.get("size")).toBe("1024x1024");
+    const imageBlob = calls[0].form.get("image") as Blob;
+    expect(imageBlob).toBeInstanceOf(Blob);
+    expect(imageBlob.type).toBe("image/png");
+    expect(imageBlob.size).toBeGreaterThan(100);
   });
 
   it("limita a un único ajuste gratuito por sesión", async () => {

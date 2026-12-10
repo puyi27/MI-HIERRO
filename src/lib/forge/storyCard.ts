@@ -3,11 +3,13 @@ import path from "node:path";
 import sharp from "sharp";
 import { renderBrandSignature, renderMaskPreview } from "@/lib/forge-engine/raster";
 import {
-  BURLADERO_PAINTS,
-  CAPOTE_INKS,
+  ALMOHADILLA_COLORS,
+  ALMOHADILLA_THREADS,
   CAPOTE_THREADS,
   MATERIAL_SCENES,
   POLO_COLORS,
+  POLO_THREADS,
+  SUDADERO_THREADS,
   smoothstep,
   type ParsedStoryMaterialQuery,
 } from "@/lib/forge/materialScenes";
@@ -33,10 +35,14 @@ interface Rgb {
 interface IronPbrField {
   size: number;
   height: Float32Array;
+  dist: Float32Array;
   nx: Float32Array;
   ny: Float32Array;
   nz: Float32Array;
+  sobelX: Float32Array;
+  sobelY: Float32Array;
   edge: Float32Array;
+  microOcclusion: Float32Array;
   shadow: Float32Array;
 }
 
@@ -90,6 +96,58 @@ function separableBlur(src: Float32Array, size: number, radius: number): Float32
   return dst;
 }
 
+function computeInternalDistance(height: Float32Array, size: number): Float32Array {
+  const len = size * size;
+  const raw = new Float32Array(len);
+  const diag = 1.4142135;
+
+  for (let i = 0; i < len; i += 1) {
+    raw[i] = height[i] > 0.35 ? 1000 : 0;
+  }
+
+  for (let y = 1; y < size - 1; y += 1) {
+    const row = y * size;
+    for (let x = 1; x < size - 1; x += 1) {
+      const idx = row + x;
+      if (raw[idx] === 0) continue;
+      let d = raw[idx];
+      const left = raw[idx - 1] + 1;
+      const top = raw[idx - size] + 1;
+      const topLeft = raw[idx - size - 1] + diag;
+      const topRight = raw[idx - size + 1] + diag;
+      if (left < d) d = left;
+      if (top < d) d = top;
+      if (topLeft < d) d = topLeft;
+      if (topRight < d) d = topRight;
+      raw[idx] = d;
+    }
+  }
+
+  for (let y = size - 2; y >= 1; y -= 1) {
+    const row = y * size;
+    for (let x = size - 2; x >= 1; x -= 1) {
+      const idx = row + x;
+      if (raw[idx] === 0) continue;
+      let d = raw[idx];
+      const right = raw[idx + 1] + 1;
+      const bottom = raw[idx + size] + 1;
+      const bottomRight = raw[idx + size + 1] + diag;
+      const bottomLeft = raw[idx + size - 1] + diag;
+      if (right < d) d = right;
+      if (bottom < d) d = bottom;
+      if (bottomRight < d) d = bottomRight;
+      if (bottomLeft < d) d = bottomLeft;
+      raw[idx] = d;
+    }
+  }
+
+  const normalized = new Float32Array(len);
+  for (let i = 0; i < len; i += 1) {
+    normalized[i] = Math.min(1, raw[i] / 10);
+  }
+  return separableBlur(normalized, size, 1);
+}
+
 function sampleField(arr: Float32Array, size: number, fx: number, fy: number): number {
   const ix = Math.round(fx);
   const iy = Math.round(fy);
@@ -118,20 +176,35 @@ async function buildMaskPbrField(maskPng: Buffer): Promise<IronPbrField> {
     }
   }
 
-  const bevel1 = separableBlur(height, size, 2);
-  const bevel = separableBlur(bevel1, size, 3);
+  const dist = computeInternalDistance(height, size);
+  const microOcclusion = separableBlur(height, size, 2);
+  const bevel = separableBlur(microOcclusion, size, 3);
   const shadow = separableBlur(bevel, size, 7);
 
   const nx = new Float32Array(len);
   const ny = new Float32Array(len);
   const nz = new Float32Array(len);
+  const sobelX = new Float32Array(len);
+  const sobelY = new Float32Array(len);
   const edge = new Float32Array(len);
 
   for (let y = 1; y < size - 1; y += 1) {
+    const row = y * size;
     for (let x = 1; x < size - 1; x += 1) {
-      const idx = y * size + x;
-      const gx = (bevel[idx + 1] - bevel[idx - 1]) * 3.8;
-      const gy = (bevel[idx + size] - bevel[idx - size]) * 3.8;
+      const idx = row + x;
+      const tl = bevel[idx - size - 1];
+      const t = bevel[idx - size];
+      const tr = bevel[idx - size + 1];
+      const l = bevel[idx - 1];
+      const r = bevel[idx + 1];
+      const bl = bevel[idx + size - 1];
+      const b = bevel[idx + size];
+      const br = bevel[idx + size + 1];
+
+      const gx = (tr + 2 * r + br - (tl + 2 * l + bl)) * 1.15;
+      const gy = (bl + 2 * b + br - (tl + 2 * t + tr)) * 1.15;
+      sobelX[idx] = gx;
+      sobelY[idx] = gy;
       const inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
       nx[idx] = -gx * inv;
       ny[idx] = -gy * inv;
@@ -140,7 +213,7 @@ async function buildMaskPbrField(maskPng: Buffer): Promise<IronPbrField> {
     }
   }
 
-  return { size, height, nx, ny, nz, edge, shadow };
+  return { size, height, dist, nx, ny, nz, sobelX, sobelY, edge, microOcclusion, shadow };
 }
 
 async function gradientBackground(): Promise<Buffer> {
@@ -187,32 +260,77 @@ async function centered(buffer: Buffer, top: number): Promise<{ input: Buffer; t
   return { input: buffer, top, left: Math.max(0, Math.round((STORY_WIDTH - width) / 2)) };
 }
 
+async function readTileFromRelPath(relPath: string): Promise<Buffer | null> {
+  const absPath = path.resolve(process.cwd(), "public", relPath.replace(/^\//, ""));
+  try {
+    const file = await fs.readFile(absPath);
+    return await sharp(file)
+      .resize(MOCKUP_TILE_SIZE, MOCKUP_TILE_SIZE, { fit: "cover" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 async function loadStudioTileRaw(options: ParsedStoryMaterialQuery): Promise<Buffer> {
   const scene = MATERIAL_SCENES[options.mode];
   const fallbackRgb = hexToRgb(scene.storyTintHex);
-  const relPath = scene.imagePath?.replace(/^\//, "");
-  if (relPath) {
-    const absPath = path.resolve(process.cwd(), "public", relPath);
-    try {
-      const file = await fs.readFile(absPath);
-      return await sharp(file)
-        .resize(MOCKUP_TILE_SIZE, MOCKUP_TILE_SIZE, { fit: "cover" })
-        .ensureAlpha()
-        .raw()
-        .toBuffer();
-    } catch {
-      return sharp({
-        create: {
-          width: MOCKUP_TILE_SIZE,
-          height: MOCKUP_TILE_SIZE,
-          channels: 4,
-          background: { r: fallbackRgb.r, g: fallbackRgb.g, b: fallbackRgb.b, alpha: 1 },
-        },
-      })
-        .raw()
-        .toBuffer();
-    }
+  const candidates = [scene.imagePath, scene.fallbackImagePath].filter(Boolean) as string[];
+
+  for (const relPath of candidates) {
+    const raw = await readTileFromRelPath(relPath);
+    if (raw) return raw;
   }
+
+  if (options.mode === "almohadilla") {
+    const cushionRgb = ALMOHADILLA_COLORS[options.almohadillaColor].rgb;
+    const size = MOCKUP_TILE_SIZE;
+    const raw = Buffer.alloc(size * size * 4);
+    for (let y = 0; y < size; y += 1) {
+      const yr = y / size;
+      for (let x = 0; x < size; x += 1) {
+        const xr = x / size;
+        const idx = (y * size + x) * 4;
+        const edgeDist = Math.max(Math.abs(xr - 0.5), Math.abs(yr - 0.5));
+        const inCushion = edgeDist < 0.43;
+        const weave = ((x + y) % 3 === 0 ? 5 : -3) + Math.sin(x * 0.45) * 3;
+        let r = 34;
+        let g = 30;
+        let b = 26;
+        if (inCushion) {
+          if (xr >= 0.465 && xr <= 0.535) {
+            if (yr > 0.46 && yr < 0.54) {
+              r = 68;
+              g = 44;
+              b = 30;
+            } else if (xr < 0.483 || xr > 0.517) {
+              r = 188 + weave;
+              g = 24;
+              b = 30;
+            } else {
+              r = 228 + weave;
+              g = 182 + weave;
+              b = 24;
+            }
+          } else {
+            const cushionShade = Math.max(0.74, 1.06 - edgeDist * 0.65);
+            const seam = Math.abs(edgeDist - 0.405) < 0.005 ? 0.8 : 1;
+            r = cushionRgb[0] * cushionShade * seam + weave;
+            g = cushionRgb[1] * cushionShade * seam + weave;
+            b = cushionRgb[2] * cushionShade * seam + weave;
+          }
+        }
+        raw[idx] = clampByte(r);
+        raw[idx + 1] = clampByte(g);
+        raw[idx + 2] = clampByte(b);
+        raw[idx + 3] = 255;
+      }
+    }
+    return raw;
+  }
+
   return sharp({
     create: {
       width: MOCKUP_TILE_SIZE,
@@ -276,31 +394,48 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
   const ovalCx = size * proj.centerX;
   const ovalCy = size * proj.centerY;
 
-  const burladeroSpec = BURLADERO_PAINTS[options.burladeroPaint];
+  const almohadillaSpec = ALMOHADILLA_COLORS[options.almohadillaColor];
+  const almohadillaThreadSpec = ALMOHADILLA_THREADS[options.almohadillaThread];
   const poloSpec = POLO_COLORS[options.poloColor];
-  const poloThreadSpec = CAPOTE_THREADS[options.poloThread];
-  const capoteInkSpec = CAPOTE_INKS[options.capoteInk];
+  const poloThreadSpec = POLO_THREADS[options.poloThread];
+  const capoteThreadSpec = CAPOTE_THREADS[options.capoteThread];
+  const sudaderoThreadSpec = SUDADERO_THREADS[options.sudaderoThread];
   const shadowOffX = scene.lighting.shadowOffsetX;
   const shadowOffY = scene.lighting.shadowOffsetY;
 
   const out = Buffer.alloc(tileData.length);
   for (let y = 0; y < size; y += 1) {
+    const yr = y / size;
     for (let x = 0; x < size; x += 1) {
+      const xr = x / size;
       const idx = y * size + x;
       const p = idx * 4;
       let br = tileData[p];
       let bg = tileData[p + 1];
       let bb = tileData[p + 2];
 
-      if (options.mode === "polo" && options.poloColor !== "BLANCO") {
+      if (options.mode === "almohadilla" && options.almohadillaColor !== "VERDE") {
+        const lum = tileLuma[idx];
+        const inCenterRibbon = Math.abs(xr - 0.5) < 0.055;
+        const greenExcess = bg - Math.max(br, bb);
+        const cushionMask =
+          yr > 0.19 && !inCenterRibbon && lum < 210 ? smoothstep(2, 14, greenExcess) : 0;
+        if (cushionMask > 0.01) {
+          const ratio = Math.max(0.32, Math.min(1.18, lum / 118));
+          br = br * (1 - cushionMask) + almohadillaSpec.rgb[0] * ratio * cushionMask;
+          bg = bg * (1 - cushionMask) + almohadillaSpec.rgb[1] * ratio * cushionMask;
+          bb = bb * (1 - cushionMask) + almohadillaSpec.rgb[2] * ratio * cushionMask;
+        }
+      } else if (options.mode === "polo" && options.poloColor !== "BLANCO") {
         const lum = tileLuma[idx];
         const chroma = Math.max(br, bg, bb) - Math.min(br, bg, bb);
         const fabricMask = (1 - smoothstep(14, 28, chroma)) * smoothstep(110, 152, lum);
-        const xr = x / size;
-        const yr = y / size;
         const distTopBtn = Math.hypot(xr - 0.498, yr - 0.335);
         const distBotBtn = Math.hypot(xr - 0.498, yr - 0.455);
-        const btnMask = Math.max(1 - smoothstep(0.014, 0.024, distTopBtn), 1 - smoothstep(0.014, 0.024, distBotBtn));
+        const btnMask = Math.max(
+          1 - smoothstep(0.014, 0.024, distTopBtn),
+          1 - smoothstep(0.014, 0.024, distBotBtn),
+        );
         const dyeWeight = fabricMask * (1 - btnMask);
         if (dyeWeight > 0.01) {
           const ratio = Math.max(0.28, Math.min(1.16, lum / 228));
@@ -311,7 +446,7 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
           bg = bg * (1 - dyeWeight) + tg * dyeWeight;
           bb = bb * (1 - dyeWeight) + tb * dyeWeight;
         }
-      } else if (options.mode === "sello" && options.selloMetal === "oro") {
+      } else if (scene.renderMode === "signet" && options.selloMetal === "oro") {
         const lum = tileLuma[idx];
         if (lum > 38) {
           const factor = Math.min(1, (lum - 38) / 85);
@@ -321,7 +456,7 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
         }
       }
 
-      const distLight = Math.hypot(x / size - 0.34, y / size - 0.32);
+      const distLight = Math.hypot(xr - 0.34, yr - 0.32);
       const spotlight = 1 + Math.max(0, 1 - distLight * 1.55) * 0.2;
       br *= spotlight;
       bg *= spotlight;
@@ -340,16 +475,19 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
         ? sampleField(field.shadow, size, su - shadowOffX * (size / boxW), sv - shadowOffY * (size / boxH))
         : 0;
 
-      if (shadowSample > 0.01 && options.mode !== "cuero") {
+      if (
+        shadowSample > 0.01 &&
+        scene.renderMode !== "deboss" &&
+        scene.renderMode !== "embroidery" &&
+        scene.renderMode !== "painted_stencil" &&
+        scene.renderMode !== "wrought_gate" &&
+        scene.lighting.shadowOpacity > 0
+      ) {
         const shadowDarken = shadowSample * scene.lighting.shadowOpacity;
         if (options.brasa) {
           br = br * (1 - shadowDarken * 0.72) + shadowSample * 95 * 0.65;
           bg = bg * (1 - shadowDarken * 0.85) + shadowSample * 24 * 0.45;
           bb = bb * (1 - shadowDarken * 0.92);
-        } else if (options.mode === "cancela") {
-          br *= 1 - shadowDarken * 0.58;
-          bg *= 1 - shadowDarken * 0.62;
-          bb *= 1 - shadowDarken * 0.68;
         } else {
           br *= 1 - shadowDarken * 0.76;
           bg *= 1 - shadowDarken * 0.76;
@@ -359,12 +497,18 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
 
       const w = insideOval ? sampleField(field.height, size, su, sv) : 0;
       const edge = insideOval ? sampleField(field.edge, size, su, sv) : 0;
+      const microOcc = insideOval ? sampleField(field.microOcclusion, size, su, sv) : 0;
 
-      if (options.mode === "cuero" && shadowSample > 0.02 && w < 0.95) {
-        const toastHalo = Math.max(0, shadowSample - w * 0.9) * 0.55;
-        br *= 1 - toastHalo * 0.34;
-        bg *= 1 - toastHalo * 0.48;
-        bb *= 1 - toastHalo * 0.62;
+      if (scene.renderMode === "embroidery" && microOcc > 0.02 && w < 0.88) {
+        const crease = Math.max(0, microOcc - w * 0.85) * 0.42;
+        br *= 1 - crease;
+        bg *= 1 - crease;
+        bb *= 1 - crease;
+      } else if (scene.renderMode === "deboss" && microOcc > 0.02 && w < 0.92) {
+        const toast = Math.max(0, microOcc - w * 0.88) * 0.3;
+        br *= 1 - toast * 0.28;
+        bg *= 1 - toast * 0.4;
+        bb *= 1 - toast * 0.52;
       }
 
       if (w > 0.02) {
@@ -372,17 +516,23 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
         let nyv = sampleField(field.ny, size, su, sv);
         let nzv = sampleField(field.nz, size, su, sv) || 1;
         let stitchWave = 0;
+        let dome = 0;
 
-        if (options.mode === "cuero") {
-          nxv = -nxv * 0.85;
-          nyv = -nyv * 0.85;
-        } else if (options.mode === "polo") {
-          const gLen = Math.hypot(nxv, nyv);
-          const tx = gLen > 0.05 ? -nyv / gLen : 0.707;
-          const ty = gLen > 0.05 ? nxv / gLen : 0.707;
-          stitchWave = Math.sin((x * tx + y * ty) * 1.45);
-          nxv += stitchWave * 0.28 * tx;
-          nyv += stitchWave * 0.28 * ty;
+        if (scene.renderMode === "deboss") {
+          nxv = -nxv;
+          nyv = -nyv;
+        } else if (scene.renderMode === "embroidery") {
+          const d = sampleField(field.dist, size, su, sv);
+          dome = Math.sqrt(Math.max(0, 1 - (1 - d) * (1 - d)));
+          const gx = sampleField(field.sobelX, size, su, sv);
+          const gy = sampleField(field.sobelY, size, su, sv);
+          const gLen = Math.hypot(gx, gy);
+          const tx = gLen > 0.05 ? -gy / gLen : 0.707;
+          const ty = gLen > 0.05 ? gx / gLen : 0.707;
+          stitchWave = Math.sin((x * tx + y * ty) * 1.55);
+          nxv = nxv * 0.85 + stitchWave * 0.3 * tx;
+          nyv = nyv * 0.85 + stitchWave * 0.3 * ty;
+          nzv = Math.max(0.2, nzv * 0.72 + dome * 0.35);
           const nrm = Math.hypot(nxv, nyv, nzv) || 1;
           nxv /= nrm;
           nyv /= nrm;
@@ -398,7 +548,7 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
         let mg = 0;
         let mb = 0;
 
-        if (options.mode === "forja") {
+        if (scene.renderMode === "forged_steel") {
           const grain = (tileLuma[idx] - meanLuma) * 0.44;
           const steelBase = (options.brasa ? 88 : 108) + grain;
           const edgeRim = edge * (38 + ndoth * 128);
@@ -411,31 +561,47 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
             mg = mg * (1 - heat * 0.78) + (112 + edge * 92) * heat * 0.84;
             mb = mb * (1 - heat * 0.92) + 18 * heat * 0.3;
           }
-        } else if (options.mode === "burladero") {
-          const woodGrain = (tileLuma[idx] - meanLuma) * 0.24;
-          const sunTone = 0.88 + ndotl * 0.14;
-          mr = burladeroSpec.rgb[0] * sunTone + woodGrain * 0.4;
-          mg = burladeroSpec.rgb[1] * sunTone + woodGrain * 0.4;
-          mb = burladeroSpec.rgb[2] * sunTone + woodGrain * 0.4;
-        } else if (options.mode === "capote") {
-          const canvasGrain = (tileLuma[idx] - meanLuma) * 0.26;
-          const weaveLum = Math.max(0.74, Math.min(1.06, tileLuma[idx] / 210));
-          mr = (capoteInkSpec.rgb[0] + canvasGrain * 0.35) * weaveLum;
-          mg = (capoteInkSpec.rgb[1] + canvasGrain * 0.35) * weaveLum;
-          mb = (capoteInkSpec.rgb[2] + canvasGrain * 0.35) * weaveLum;
-        } else if (options.mode === "polo") {
-          const cordContrast = 0.88 + stitchWave * 0.14;
-          const microWeave = (tileLuma[idx] - meanLuma) * 0.06;
-          const edgeShade = 1 - edge * 0.16;
-          mr = (poloThreadSpec.baseRgb[0] * diff * cordContrast + poloThreadSpec.highlightRgb[0] * spec * 0.62) * edgeShade + microWeave;
-          mg = (poloThreadSpec.baseRgb[1] * diff * cordContrast + poloThreadSpec.highlightRgb[1] * spec * 0.62) * edgeShade + microWeave;
-          mb = (poloThreadSpec.baseRgb[2] * diff * cordContrast + poloThreadSpec.highlightRgb[2] * spec * 0.62) * edgeShade + microWeave;
-        } else if (options.mode === "cuero") {
-          const innerRim = Math.max(0, (nxv * lx + nyv * ly) * 0.65);
-          mr = br * 0.44 * (0.68 + ndotl * 0.35 + innerRim * 0.25);
-          mg = bg * 0.34 * (0.64 + ndotl * 0.32 + innerRim * 0.2);
-          mb = bb * 0.26 * (0.6 + ndotl * 0.28 + innerRim * 0.15);
-        } else if (options.mode === "sello") {
+        } else if (scene.renderMode === "painted_stencil") {
+          const grainMul = Math.max(0.84, Math.min(1.06, tileLuma[idx] / Math.max(1, meanLuma)));
+          mr = 245 * grainMul;
+          mg = 241 * grainMul;
+          mb = 232 * grainMul;
+        } else if (scene.renderMode === "wrought_gate") {
+          const rim = edge * (22 + ndoth * 52);
+          mr = 22 * diff + spec * 36 + rim;
+          mg = 21 * diff + spec * 36 + rim;
+          mb = 20 * diff + spec * 38 + rim;
+        } else if (scene.renderMode === "embroidery") {
+          const activeThread =
+            options.mode === "polo"
+              ? poloThreadSpec
+              : options.mode === "almohadilla"
+                ? almohadillaThreadSpec
+                : options.mode === "sudadero"
+                  ? sudaderoThreadSpec
+                  : capoteThreadSpec;
+          const foldMul = Math.max(0.62, Math.min(1.16, tileLuma[idx] / Math.max(1, meanLuma)));
+          const tone = Math.max(0, Math.min(1, 0.24 + dome * 0.48 + stitchWave * 0.14 + ndotl * 0.22));
+          const tr = activeThread.shadowRgb[0] + (activeThread.baseRgb[0] - activeThread.shadowRgb[0]) * tone;
+          const tg = activeThread.shadowRgb[1] + (activeThread.baseRgb[1] - activeThread.shadowRgb[1]) * tone;
+          const tb = activeThread.shadowRgb[2] + (activeThread.baseRgb[2] - activeThread.shadowRgb[2]) * tone;
+          const lit = Math.min(1.06, 0.78 + diff * 0.24) * foldMul;
+          const specScale = options.mode === "polo" || options.mode === "almohadilla" ? 0.44 : 0.56;
+          const rawR = tr * lit + activeThread.highlightRgb[0] * spec * specScale * foldMul;
+          const rawG = tg * lit + activeThread.highlightRgb[1] * spec * specScale * foldMul;
+          const rawB = tb * lit + activeThread.highlightRgb[2] * spec * specScale * foldMul;
+          const edgeClothMix = (1 - dome) * 0.18 + 0.02;
+          mr = rawR * (1 - edgeClothMix) + br * edgeClothMix;
+          mg = rawG * (1 - edgeClothMix) + bg * edgeClothMix;
+          mb = rawB * (1 - edgeClothMix) + bb * edgeClothMix;
+        } else if (scene.renderMode === "deboss") {
+          const upperLeftDark = Math.max(0, -(nxv * 0.707 + nyv * 0.707));
+          const lowerRightRim = Math.max(0, nxv * 0.707 + nyv * 0.707) * (0.45 + 0.55 * ndotl);
+          const cavity = 0.56 - upperLeftDark * 0.22;
+          mr = br * cavity + lowerRightRim * 28;
+          mg = bg * (cavity - 0.08) + lowerRightRim * 20;
+          mb = bb * (cavity - 0.14) + lowerRightRim * 12;
+        } else {
           if (options.selloMetal === "oro") {
             mr = 132 * diff + spec * 245;
             mg = 98 * diff + spec * 208;
@@ -445,15 +611,12 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
             mg = 118 * diff + spec * 234;
             mb = 124 * diff + spec * 242;
           }
-        } else {
-          mr = 23 * diff + spec * 68;
-          mg = 21 * diff + spec * 64;
-          mb = 20 * diff + spec * 60;
         }
 
-        br = br * (1 - w) + mr * w;
-        bg = bg * (1 - w) + mg * w;
-        bb = bb * (1 - w) + mb * w;
+        const blend = scene.renderMode === "painted_stencil" ? w * 0.92 : w;
+        br = br * (1 - blend) + mr * blend;
+        bg = bg * (1 - blend) + mg * blend;
+        bb = bb * (1 - blend) + mb * blend;
       }
 
       out[p] = clampByte(br);
@@ -465,10 +628,7 @@ async function composeMaterialTile(maskPng: Buffer, options: ParsedStoryMaterial
 
   const baseBuffer = await sharp(out, { raw: { width: size, height: size, channels: 4 } }).png().toBuffer();
 
-  const isLightTile =
-    options.mode === "cancela" ||
-    options.mode === "capote" ||
-    (options.mode === "polo" && options.poloColor === "BLANCO");
+  const isLightTile = options.mode === "polo" && options.poloColor === "BLANCO";
   const watermarkColor = isLightTile ? "#4E473F" : "#F2E9DA";
   const stamp = await renderBrandSignature("MI HIERRO · VISTA ORIENTATIVA", { width: 410, ink: watermarkColor });
   const domainStamp = await renderBrandSignature("mihierro.es", { width: 170, ink: watermarkColor });
@@ -498,14 +658,17 @@ function storySubtitle(options: ParsedStoryMaterialQuery): string {
   if (options.mode === "forja") {
     return options.brasa ? "ACERO AL ROJO VIVO" : "ACERO FORJADO EN YUNQUE";
   }
-  if (options.mode === "burladero") {
-    return `BURLADERO DE FINCA · ${BURLADERO_PAINTS[options.burladeroPaint].label.toUpperCase()}`;
+  if (options.mode === "almohadilla") {
+    return `ALMOHADILLA ${ALMOHADILLA_COLORS[options.almohadillaColor].label.toUpperCase()} · HILO ${ALMOHADILLA_THREADS[options.almohadillaThread].label.toUpperCase()}`;
   }
   if (options.mode === "polo") {
-    return `POLO ${POLO_COLORS[options.poloColor].label.toUpperCase()} · HILO ${CAPOTE_THREADS[options.poloThread].label.toUpperCase()}`;
+    return `POLO ${POLO_COLORS[options.poloColor].label.toUpperCase()} · HILO ${POLO_THREADS[options.poloThread].label.toUpperCase()}`;
   }
   if (options.mode === "capote") {
-    return `CAPOTE DE BREGA · ${CAPOTE_INKS[options.capoteInk].label.toUpperCase()}`;
+    return `CAPOTE TAURINO · HILO ${CAPOTE_THREADS[options.capoteThread].label.toUpperCase()}`;
+  }
+  if (options.mode === "sudadero") {
+    return `SUDADERO ECUESTRE · HILO ${SUDADERO_THREADS[options.sudaderoThread].label.toUpperCase()}`;
   }
   if (options.mode === "sello") {
     return options.selloMetal === "oro" ? "ANILLO SELLO · ORO ENVEJECIDO" : "ANILLO SELLO · PLATA OXIDADA";

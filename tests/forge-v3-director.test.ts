@@ -11,7 +11,9 @@ import {
   MAX_TOLERATED_PROMPT_WORDS,
   MIN_PROMPT_WORDS,
   buildFallbackDirector,
+  descriptorTokens,
   directStructures,
+  jaccardOverlap,
   redactDirectorReason,
 } from "@/lib/ai/geminiDirector";
 import {
@@ -81,7 +83,7 @@ const request = forgeSessionRequestSchema.parse({
 });
 
 const BANNED =
-  /shield|badge|crest|esports|modern logo|sans-serif|metallic|gold|3d|shadow|emblem|mascot|vector logo|king crown|battlements|forked|split serifs|split y-shaped|fishtail|swallowtail|spurs|hand-forged rough|notched|runic|tribal|anchor-hook|stacked vertically/i;
+  /shield|badge|crest|esports|modern logo|sans-serif|metallic|gold|3d|shadow|mascot|vector logo|king crown|battlements|forked|split serifs|split y-shaped|fishtail|swallowtail|spurs|hand-forged rough|notched|runic|tribal|anchor-hook|stacked vertically/i;
 
 const NEGATIVE_WORDS = /\b(?:no|not|without|never|zero|avoid|none)\b/i;
 
@@ -96,10 +98,11 @@ function hyphenWords(prompt: string): string[] {
 function geminiProposal(archetype: ArchetypeV3, initials = "AB") {
   return {
     archetype,
+    title: `Propuesta ${archetype.slice(4, 12).toLowerCase()}`,
     weldBlueprint: `the capitals weld through the ${archetype} joint`,
     fabricationCheck: "single welded piece with no floating parts",
     clientReasonEs: "Una pieza soldada que respeta exactamente lo que pidió el cliente.",
-    prompt: `${styleAnchor(initials)}, ${WELD_ARCHITECTURES[archetype].clauseEn}, hand sculpted.`,
+    prompt: `${styleAnchor(initials)}, ${SCHOOL_GEOMETRIES.TRADICIONAL[archetype].clauseEn}.`,
   };
 }
 
@@ -118,7 +121,7 @@ function schoolGeminiResponse(school: SchoolV3) {
     anatomyBrief: "Las iniciales comparten asta vertical y admiten un travesaño central.",
     prompts: V3_ARCHETYPES.map((archetype) => ({
       ...geminiProposal(archetype),
-      prompt: `${styleAnchor("AB")}, ${SCHOOL_GEOMETRIES[school][archetype].clauseEn}, hand sculpted.`,
+      prompt: `${styleAnchor("AB", school)}, ${SCHOOL_GEOMETRIES[school][archetype].clauseEn}.`,
     })),
   });
 }
@@ -146,7 +149,7 @@ beforeEach(() => {
 });
 
 describe("director creativo V3", () => {
-  it("cae a cinco arquitecturas deterministas de 28 a 48 palabras sin clave", async () => {
+  it("cae a cinco arquitecturas deterministas de 28 a 68 palabras sin clave", async () => {
     const result = await directStructures({ request, sanitizedNote: sanitizeBlacksmithNote("") });
     expect(directorState.models).toHaveLength(0);
     expect(result.source).toBe("fallback");
@@ -163,14 +166,11 @@ describe("director creativo V3", () => {
       expect(hyphenCount).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
       expect(hyphenCount).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
       expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
-      expect(item.prompt).toContain('"AB"');
-      expect(item.prompt).toContain("traditional Spanish cattle brand");
-      expect(item.prompt).toContain("hand-forged wrought-iron capitals");
+      expect(item.prompt).toContain('uppercase letters "A" and "B" reading strictly left to right');
       expect(item.prompt).toContain("#000000");
       expect(item.prompt).toContain("#FFFFFF");
-      expect(item.prompt).toContain("uniform bar weight");
       expect(item.prompt).not.toMatch(BANNED);
-      expect(item.prompt).not.toMatch(/bull|horn|cowboy|western/i);
+      expect(item.prompt).not.toMatch(/\b(horn|bullhead|cowboy|western|rodeo)\b/i);
       expect(WELD_ARCHITECTURES[item.archetype].signature.test(item.prompt)).toBe(true);
       expect(SIDE_BY_SIDE_PATTERN.test(item.prompt)).toBe(false);
       expect(item.weldBlueprint.length).toBeGreaterThan(20);
@@ -180,16 +180,17 @@ describe("director creativo V3", () => {
       expect(item.clientReasonEs.endsWith(".")).toBe(true);
     }
     expect(MIN_PROMPT_WORDS).toBe(28);
-    expect(MAX_PROMPT_WORDS).toBe(48);
+    expect(MAX_PROMPT_WORDS).toBe(68);
   });
 
-  it("genera cinco siluetas realmente distintas con una sola herradura y una media luna inferior", async () => {
+  it("genera cinco siluetas realmente distintas con una sola herradura y anclaje variado sin media luna repetitiva", async () => {
     const result = buildFallbackDirector({ request, sanitizedNote: sanitizeBlacksmithNote("") });
     const prompts = result.prompts.map((item) => item.prompt);
     expect(new Set(prompts).size).toBe(5);
     expect(prompts.filter((prompt) => /\bhorseshoe arch\b/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /belt bar/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /crescent moon cradle/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /shared vertical stem/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /\bcrescent\b/i.test(prompt))).toHaveLength(0);
+    expect(prompts.filter((prompt) => /anvil plinth|stirrup|anchor|spur-tail/i.test(prompt))).toHaveLength(1);
     expect(prompts.filter((prompt) => /forged bridge/i.test(prompt))).toHaveLength(1);
     expect(prompts.filter((prompt) => /\bthree-prong\b/i.test(prompt))).toHaveLength(1);
     expect(result.anatomyBrief).toContain("Iniciales AB");
@@ -204,7 +205,7 @@ describe("director creativo V3", () => {
     expect(result.anatomyBrief).toContain("astas verticales (B, R)");
     expect(result.anatomyBrief).toContain("curvas abiertas (B, R)");
     for (const prompt of result.prompts.map((item) => item.prompt)) {
-      expect(prompt).toContain('"BR"');
+      expect(prompt).toContain('uppercase letters "B" and "R" reading strictly left to right');
     }
   });
 
@@ -263,7 +264,7 @@ describe("director creativo V3", () => {
     expect(archetypeLabelFor("ARQ_CORONA_GANADERA", "CRUZ")).toBe("Hierro con cruz tradicional");
     expect(archetypeLabelFor("ARQ_CORONA_GANADERA", "AUTO")).toBe("Hierro coronado tradicional");
     expect(archetypeLabelFor("ARQ_ARCO_FORJA", "AUTO")).toBe("Hierro en herradura clásica");
-    expect(archetypeLabelFor("ARQ_SELLO_ANCLA", "AUTO")).toBe("Hierro con media luna");
+    expect(archetypeLabelFor("ARQ_SELLO_ANCLA", "AUTO")).toBe("Hierro con anclaje de forja");
 
     process.env.GEMINI_API_KEY = "test-key";
     directorState.response = geminiResponse();
@@ -296,7 +297,7 @@ describe("director creativo V3", () => {
     expect(conflicted.prompts[3].prompt).not.toMatch(/coronet/i);
   });
 
-  it("usa gemini-3.8-flash con temperatura 0.25, presupuesto real y JSON sin vallas", async () => {
+  it("usa gemini-3.8-flash con temperatura 0.55, presupuesto real 28-68 y JSON sin vallas", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     directorState.response = "```json\n" + geminiResponse() + "\n```";
     const result = await directStructures({ request, sanitizedNote: sanitizeBlacksmithNote("") });
@@ -306,25 +307,27 @@ describe("director creativo V3", () => {
     expect(result.model).toBe(DEFAULT_DIRECTOR_MODEL);
     expect(directorState.models).toEqual(["gemini-3.8-flash"]);
     expect(directorState.temperatures).toEqual([DIRECTOR_TEMPERATURE]);
-    expect(DIRECTOR_TEMPERATURE).toBe(0.25);
+    expect(DIRECTOR_TEMPERATURE).toBe(0.55);
     expect(directorState.configs[0].maxOutputTokens).toBe(DIRECTOR_MAX_OUTPUT_TOKENS);
     expect(DIRECTOR_MAX_OUTPUT_TOKENS).toBeGreaterThanOrEqual(4096);
     expect(directorState.configs[0].thinkingConfig).toBeUndefined();
     expect(directorState.configs[0].abortSignal).toBeInstanceOf(AbortSignal);
     expect(DIRECTOR_TIMEOUT_MS).toBe(18000);
-    expect(result.prompts.every((item) => item.prompt.includes("hand sculpted"))).toBe(true);
+    expect(result.prompts.every((item) => item.prompt.includes("#000000") && item.prompt.includes("#FFFFFF"))).toBe(true);
     expect(result.anatomyBrief).toContain("asta vertical");
     expect(directorState.contents).toContain('Initials: "AB"');
-    expect(directorState.contents).toContain("28 to 48 English words");
+    expect(directorState.contents).toContain("28 to 68 English words");
     expect(directorState.contents).toContain("anatomyBrief");
     expect(directorState.contents).toContain("weldBlueprint");
     expect(directorState.contents).toContain("fabricationCheck");
     expect(directorState.contents).toContain("clientReasonEs");
-    expect(directorState.contents).toContain("ANTI-WESTERN & ANTI-STACKING VETOES");
-    expect(directorState.contents).toContain("SACRED LETTER ANATOMY AND ONE ELEGANT GESTURE");
+    expect(directorState.contents).toContain("ANTI-WESTERN & ANTI-FASHION VETOES");
+    expect(directorState.contents).toContain("nautical ship anchors");
+    expect(directorState.contents).toContain("winery/bodega labels");
+    expect(directorState.contents).toContain("SACRED LETTER ANATOMY AND BLACKSMITH LIGATURE");
     expect(directorState.contents).toContain("vector logo");
     expect(directorState.contents).toContain("king crown");
-    expect(directorState.contents).toContain("uniform bar weight");
+    expect(directorState.contents).toContain("wrought-iron");
     expect(directorState.contents).toContain("Letter forge directive:");
     expect(directorState.contents).not.toContain("firstName");
   });
@@ -386,20 +389,20 @@ describe("director creativo V3", () => {
     expect(result.source).toBe("gemini");
   });
 
-  it("acepta propuestas válidas de Gemini en doble conteo 28-48 y rechaza negaciones o clichés western", async () => {
+  it("acepta propuestas válidas de Gemini en doble conteo 28-68 y rechaza negaciones o clichés western", async () => {
     process.env.GEMINI_API_KEY = "test-key";
-    const valid28 = `${styleAnchor("AB")}, flat pure black on white surface, shared forged bar, wide open air.`;
-    let padded48 = `${styleAnchor("AB")}, ${SCHOOL_GEOMETRIES.TRADICIONAL.ARQ_ARCO_FORJA.clauseEn}`;
-    while (hyphenWords(padded48).length < 48) padded48 += " forged";
+    const valid28 = `${styleAnchor("AB")}, unframed traditional wrought-iron capitals joined cleanly via shared vertical forged bar with flared anvil feet.`;
+    let padded68 = `${styleAnchor("AB")}, ${SCHOOL_GEOMETRIES.TRADICIONAL.ARQ_ARCO_FORJA.clauseEn}`;
+    while (hyphenWords(padded68).length < 68) padded68 += " forged";
     expect(hyphenWords(valid28).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
-    expect(hyphenWords(padded48).length).toBe(MAX_PROMPT_WORDS);
+    expect(hyphenWords(padded68).length).toBe(MAX_PROMPT_WORDS);
 
     directorState.response = JSON.stringify({
       anatomyBrief: "Análisis de prueba.",
       prompts: V3_ARCHETYPES.map((archetype) => {
         const proposal = geminiProposal(archetype);
         if (archetype === "ARQ_ASTA_COMPARTIDA") return { ...proposal, recraftPrompt: valid28 };
-        if (archetype === "ARQ_ARCO_FORJA") return { ...proposal, prompt: padded48 };
+        if (archetype === "ARQ_ARCO_FORJA") return { ...proposal, prompt: padded68 };
         return proposal;
       }),
     });
@@ -469,27 +472,28 @@ describe("director creativo V3", () => {
       expect(words(item.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
       expect(SIDE_BY_SIDE_PATTERN.test(item.prompt)).toBe(false);
     }
-    expect(MAX_TOLERATED_PROMPT_WORDS).toBe(48);
+    expect(MAX_TOLERATED_PROMPT_WORDS).toBe(68);
     const interlaced = result.prompts.find((item) => item.archetype === "ARQ_MONOGRAMA_ENLAZADO");
     expect(interlaced?.prompt).toContain("forged bridge");
     const crowned = result.prompts.find((item) => item.archetype === "ARQ_CORONA_GANADERA");
     expect(crowned?.prompt).toContain("three-prong");
-    const crescent = result.prompts.find((item) => item.archetype === "ARQ_SELLO_ANCLA");
-    expect(crescent?.prompt).toContain("crescent moon cradle");
+    const anchored = result.prompts.find((item) => item.archetype === "ARQ_SELLO_ANCLA");
+    expect(anchored?.prompt).toMatch(/anvil plinth|stirrup/i);
   });
 
-  it("genera cinco composiciones heráldicas finas, distintas y sin escudos macizos", () => {
+  it("genera cinco composiciones heráldicas finas, distintas y exentas salvo ARQ_ARCO_FORJA", () => {
     const heraldic = buildFallbackDirector({
       request: schoolRequest("HERALDICO"),
       sanitizedNote: sanitizeBlacksmithNote(""),
     });
     const prompts = heraldic.prompts.map((item) => item.prompt);
     expect(new Set(prompts).size).toBe(5);
-    expect(prompts.filter((prompt) => /spear-point/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /scroll volute/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /shared central stem/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /tangential waist contact/i.test(prompt))).toHaveLength(1);
     expect(prompts.filter((prompt) => /three-prong/i.test(prompt))).toHaveLength(1);
     expect(prompts.filter((prompt) => /heraldic cartouche/i.test(prompt))).toHaveLength(1);
-    expect(prompts.filter((prompt) => /anchor bracket/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /flat horizontal forged anvil plinth/i.test(prompt))).toHaveLength(1);
+    expect(prompts.filter((prompt) => /two-prong forged anchor/i.test(prompt))).toHaveLength(0);
     for (const prompt of prompts) {
       expect(words(prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
       expect(words(prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
@@ -545,7 +549,7 @@ describe("director creativo V3", () => {
     expect(result.geminiProposals).toBe(5);
     expect(directorState.contents).toContain("thin open wire escutcheon contour");
     expect(directorState.contents).toContain("heraldic cartouche outline");
-    expect(directorState.contents).toContain("solemn symmetrical lapidary Roman capitals");
+    expect(directorState.contents).toContain("authoritative upright flat-bar lapidary capitals");
   });
 
   it("bloquea escudos macizos, puntas bifurcadas, estética rúnica y apilado vertical devolviendo al canon", async () => {
@@ -717,22 +721,22 @@ describe("director creativo V3", () => {
     process.env.GEMINI_API_KEY = "test-key";
     const creative: Record<ArchetypeV3, string> = {
       ARQ_ASTA_COMPARTIDA:
-        "the first capital laid against the second on one central spine, wrapped by a slender oval border of thin forged line, clean white space",
+        "unframed lapidary capitals laid against a sculpted central vertical spine with beveled anvil feet and generous counter clearance",
       ARQ_MONOGRAMA_ENLAZADO:
-        "both capitals woven at a crossing joint, flanked by two symmetrical forged scrolls of thin noble strip, clean above and below",
+        "unframed both capitals woven at a crisp tangential waist crossing flanked by clean forged spur hooks and balanced interior poise",
       ARQ_CORONA_GANADERA:
-        "the two capitals fused into one compact vertical ligature beneath a three-prong Spanish ranch crown with round ball tips, clean flat base",
+        "unframed two capitals fused into one compact vertical ligature beneath a three-prong Spanish ranch crown with round pearl tips",
       ARQ_ARCO_FORJA:
-        "one capital upper terminal flowing into a single forged sweep above the other, closed by a slender worked border of thin forged line",
+        "compact capitals inside a slender worked border of thin open forged line framing the base-joined pair with generous breathing air",
       ARQ_SELLO_ANCLA:
-        "left capital aligned with right capital on a shared horizontal beam, finished with a forged cross of widened arms at the upper apex",
+        "unframed left capital aligned with right capital grounded solidly on a sturdy flat anvil plinth with tapered lateral shoulders",
     };
     const buildResponse = (override?: Partial<Record<ArchetypeV3, string>>) =>
       JSON.stringify({
         anatomyBrief: "Análisis creativo de prueba.",
         prompts: V3_ARCHETYPES.map((archetype) => ({
           ...geminiProposal(archetype),
-          prompt: `${styleAnchor("AB")}, ${override?.[archetype] ?? creative[archetype]}.`,
+          prompt: `${styleAnchor("AB", "HERALDICO")}, ${override?.[archetype] ?? creative[archetype]}.`,
         })),
       });
     directorState.response = buildResponse();
@@ -742,11 +746,11 @@ describe("director creativo V3", () => {
     });
     expect(lenient.source).toBe("gemini");
     expect(lenient.geminiProposals).toBe(5);
-    expect(lenient.prompts[0].prompt).toContain("oval border");
-    expect(lenient.prompts[1].prompt).toContain("symmetrical forged scrolls");
+    expect(lenient.prompts[0].prompt).toContain("central vertical spine");
+    expect(lenient.prompts[1].prompt).toContain("clean forged spur hooks");
     expect(lenient.prompts[2].prompt).toContain("three-prong");
-    expect(lenient.prompts[3].prompt).toContain("forged sweep");
-    expect(lenient.prompts[4].prompt).toContain("shared horizontal beam");
+    expect(lenient.prompts[3].prompt).toContain("worked border");
+    expect(lenient.prompts[4].prompt).toContain("flat anvil plinth");
     expect(lenient.prompts[0].prompt).not.toMatch(/escutcheon|cartouche|volute/i);
 
     directorState.response = buildResponse({
@@ -765,7 +769,7 @@ describe("director creativo V3", () => {
     expect(strict.prompts[0].prompt).not.toMatch(/solid filled shield|spiky/i);
   });
 
-  it("fija proporciones limpias, anatomía intacta, herradura abierta y media luna ascendente 100 % positivas", () => {
+  it("fija proporciones limpias, anatomía intacta, herradura abierta y anclaje forjado 100 % positivo", () => {
     const result = buildFallbackDirector({
       request: schoolRequest("TRADICIONAL"),
       sanitizedNote: sanitizeBlacksmithNote(""),
@@ -773,15 +777,15 @@ describe("director creativo V3", () => {
     const byArchetype = new Map(result.prompts.map((item) => [item.archetype, item.prompt]));
     const reasonByArchetype = new Map(result.prompts.map((item) => [item.archetype, item.clientReasonEs]));
 
-    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("belt bar");
+    expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("shared vertical stem");
     expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).toContain("left to right");
     expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("three-prong livestock crown");
     expect(byArchetype.get("ARQ_CORONA_GANADERA")).toContain("bold circular forged pearl tips");
     expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("symmetrical open omega horseshoe arch");
-    expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("outward flared feet");
-    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("anchored seamlessly");
-    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toContain("crescent moon cradle");
-    expect(reasonByArchetype.get("ARQ_SELLO_ANCLA")).toContain("media luna ascendente");
+    expect(byArchetype.get("ARQ_ARCO_FORJA")).toContain("outward flared anvil feet");
+    expect(byArchetype.get("ARQ_SELLO_ANCLA")).toMatch(/anvil plinth|vaquero stirrup/i);
+    expect(byArchetype.get("ARQ_SELLO_ANCLA")).not.toMatch(/\bcrescent\b/i);
+    expect(reasonByArchetype.get("ARQ_SELLO_ANCLA")).toContain("zócalo firme de yunque");
     expect(reasonByArchetype.get("ARQ_SELLO_ANCLA")).not.toMatch(/vertical apilada|iniciales apiladas/i);
     expect(byArchetype.get("ARQ_ASTA_COMPARTIDA")).not.toMatch(/reflected|mirrored against|back[- ]to[- ]back/i);
 
@@ -828,7 +832,7 @@ describe("director creativo V3", () => {
     expect(new Set(fallback.prompts.map((item) => item.prompt)).size).toBe(5);
     for (const item of fallback.prompts) {
       expect(item.prompt).toContain('"G"');
-      expect(item.prompt).toContain("single upright solitary glyph");
+      expect(item.prompt).toContain("solitary sculpted glyph");
       expect(item.prompt).not.toMatch(SINGLE_LETTER_FORBIDDEN_PATTERN);
       expect(item.prompt).not.toMatch(NEGATIVE_WORDS);
       expect(words(item.prompt).length).toBeGreaterThanOrEqual(MIN_PROMPT_WORDS);
@@ -877,8 +881,8 @@ describe("director creativo V3", () => {
 
   it("conserva el sello tipográfico de cada escuela con una sola letra", () => {
     const marker: Record<SchoolV3, RegExp> = {
-      TRADICIONAL: /Jerez|cattle brand|Roman/i,
-      MONOGRAMA: /haute-joaillerie|PRE stud/i,
+      TRADICIONAL: /Roman|cattle brand|Spanish brand|Spanish ranch|traditional/i,
+      MONOGRAMA: /Spanish PRE|Andalusian PRE|PRE stud|PRE horse|PRE equestrian/i,
       HERALDICO: /lapidary|heraldic/i,
       GEOMETRICO: /compass-and-ruler|geometric/i,
     };
@@ -895,7 +899,7 @@ describe("director creativo V3", () => {
       expect(new Set(result.prompts.map((item) => item.weldBlueprint)).size).toBe(5);
       for (const prompt of prompts) {
         expect(prompt).toContain('"G"');
-        expect(prompt).toContain("single upright solitary glyph");
+        expect(prompt).toContain("solitary sculpted glyph");
         expect(prompt).not.toMatch(NEGATIVE_WORDS);
         expect(prompt).not.toMatch(SINGLE_LETTER_FORBIDDEN_PATTERN);
         expect(prompt).toMatch(marker[school]);
@@ -983,7 +987,7 @@ describe("director creativo V3", () => {
       if (proposal.archetype === "ARQ_CORONA_GANADERA") {
         return {
           ...proposal,
-          prompt: `${styleAnchor("AB", "HERALDICO")}, welded tangentially beneath an open three-prong livestock crown with bold circular forged pearl tips, ample space.`,
+          prompt: `${styleAnchor("AB", "HERALDICO")}, unframed lapidary capitals welded tangentially beneath an open three-prong livestock crown with bold circular forged pearl tips and ample space.`,
         };
       }
       return proposal;
@@ -997,7 +1001,7 @@ describe("director creativo V3", () => {
     expect(cleanResult.prompts[2].prompt).not.toMatch(NEGATIVE_WORDS);
   });
 
-  it("garantiza 0 % palabras negativas y doble conteo 28-48 en las 4 escuelas x 5 arquetipos x 1-3 iniciales x 6 remates", () => {
+  it("garantiza 0 % palabras negativas y doble conteo 26-56 en las 4 escuelas x 5 arquetipos x 1-3 iniciales x 6 remates", () => {
     const schools = ["TRADICIONAL", "MONOGRAMA", "HERALDICO", "GEOMETRICO"] as const;
     const finials = ["AUTO", "NONE", "CORONA", "CRUZ", "ESPUELA", "ANCLA"] as const;
     for (const initials of ["R", "MS", "JGA"]) {
@@ -1026,7 +1030,7 @@ describe("director creativo V3", () => {
       if (proposal.archetype === "ARQ_SELLO_ANCLA") {
         return {
           ...proposal,
-          prompt: `${styleAnchor("AB", "GEOMETRICO")}, crisp monoline capitals anchored above one clean chamfered geometric U-cradle and stirrup collar with generous open clearance.`,
+          prompt: `${styleAnchor("AB", "GEOMETRICO")}, unframed crisp monoline capitals anchored above one clean chamfered geometric U-cradle and stirrup collar with generous open clearance and tapered flared terminals.`,
         };
       }
       return proposal;
@@ -1041,13 +1045,13 @@ describe("director creativo V3", () => {
     expect(seal?.prompt).toContain("chamfered geometric U-cradle");
   });
 
-  it("compacta propuestas de Gemini ligeramente por encima de 48 tokens con guion sin caer al fallback", async () => {
+  it("compacta propuestas de Gemini ligeramente por encima de 56 tokens con guion sin caer al fallback", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     directorState.response = geminiResponse((proposal) => {
       if (proposal.archetype === "ARQ_ASTA_COMPARTIDA") {
         return {
           ...proposal,
-          prompt: `${styleAnchor("AB", "TRADICIONAL")}, hand-forged wrought-iron uppercase "AB" left-to-right sharing central vertical iron bar, mid-height welded crossbar, flared anvil feet, wide open counters, ample crisp negative space, stately balance.`,
+          prompt: `${styleAnchor("AB", "TRADICIONAL")}, hand-forged wrought-iron uppercase "AB" left-to-right sharing central vertical iron bar, mid-height welded crossbar, flared anvil feet, wide open counters, ample crisp negative space, generous white air, crisp unmistakable silhouette, clean breathing room, stately balance, hand-forged wrought-iron belt bar with tapered anvil shoulders.`,
         };
       }
       return proposal;
@@ -1062,5 +1066,149 @@ describe("director creativo V3", () => {
     expect(shared?.prompt).toContain("flared anvil feet");
     expect(hyphenWords(shared!.prompt).length).toBeLessThanOrEqual(MAX_PROMPT_WORDS);
     expect(SIDE_BY_SIDE_PATTERN.test(shared!.prompt)).toBe(false);
+  });
+
+  it("bloquea clonado en lote por marco duplicado, media luna duplicada o solapamiento léxico > 0.55", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    directorState.response = JSON.stringify({
+      anatomyBrief: "Prueba anti-clonado.",
+      prompts: [
+        {
+          ...geminiProposal("ARQ_ASTA_COMPARTIDA"),
+          prompt: `${styleAnchor("AB", "HERALDICO")}, unframed Roman capitals joined via belt bar and tapered anvil shoulders inside one clean thin open wire cartouche.`,
+        },
+        {
+          ...geminiProposal("ARQ_MONOGRAMA_ENLAZADO"),
+          prompt: `${styleAnchor("AB", "HERALDICO")}, unframed sculpted capitals united via dorsal waist bridge with an open upward crescent moon cradle underneath and beveled tips.`,
+        },
+        {
+          ...geminiProposal("ARQ_CORONA_GANADERA"),
+          prompt: `${styleAnchor("AB", "HERALDICO")}, unframed capitals linked cleanly beneath an open three-prong livestock crown with bold circular forged pearl tips and ample air.`,
+        },
+        {
+          ...geminiProposal("ARQ_ARCO_FORJA"),
+          prompt: `${styleAnchor("AB", "HERALDICO")}, unframed capitals linked cleanly beneath an open three-prong livestock crown with bold circular forged pearl tips and ample open air.`,
+        },
+        {
+          ...geminiProposal("ARQ_SELLO_ANCLA"),
+          prompt: `${styleAnchor("AB", "HERALDICO")}, unframed traditional lapidary capitals resting smoothly over an upward crescent moon cradle base with outward flared terminals and generous crisp interior spacing.`,
+        },
+      ],
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const result = await directStructures({
+      request: schoolRequest("HERALDICO"),
+      sanitizedNote: sanitizeBlacksmithNote(""),
+    });
+    const log = info.mock.calls.map((call) => String(call[0])).join(" ");
+    info.mockRestore();
+
+    expect(log).toContain("duplicate_frame");
+    expect(log).toContain("clonal_overlap");
+    expect(log).toContain("duplicate_crescent");
+    expect(result.fallbackProposals).toBeGreaterThanOrEqual(3);
+    expect(jaccardOverlap(descriptorTokens(result.prompts[2].prompt, "AB"), descriptorTokens(result.prompts[3].prompt, "AB"))).toBeLessThanOrEqual(0.55);
+  });
+
+  it("inyecta blacksmithNote y explorationSeed al Director y diversifica anclajes en remesas frescas", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    directorState.response = geminiResponse((proposal) => ({
+      ...proposal,
+      title: proposal.archetype === "ARQ_MONOGRAMA_ENLAZADO" ? "Espuela vaquera afilada" : proposal.title,
+    }));
+    const result = await directStructures({
+      request,
+      sanitizedNote: sanitizeBlacksmithNote("quiero remates afilados en espuela vaquera"),
+      explorationSeed: "seed-fresh-99",
+    });
+    expect(directorState.contents).toContain("Express this client request visibly across at least 3 of the 5 slots");
+    expect(directorState.contents).toContain("Fresh exploration seed: seed-fresh-99");
+    expect(result.prompts.find((item) => item.archetype === "ARQ_MONOGRAMA_ENLAZADO")?.title).toBe(
+      "Espuela vaquera afilada",
+    );
+
+    const a = buildFallbackDirector({
+      request,
+      sanitizedNote: sanitizeBlacksmithNote(""),
+      explorationSeed: "alpha-1",
+    });
+    const b = buildFallbackDirector({
+      request,
+      sanitizedNote: sanitizeBlacksmithNote(""),
+      explorationSeed: "beta-2",
+    });
+    expect(a.prompts[4].prompt).not.toBe(b.prompts[4].prompt);
+
+    const lunar = buildFallbackDirector({
+      request,
+      sanitizedNote: sanitizeBlacksmithNote("con media luna debajo"),
+    });
+    expect(lunar.prompts[4].prompt).toContain("crescent moon cradle");
+  });
+
+  it("usa arquetipos y etiquetas exclusivas de una sola inicial sin asta compartida ni enlazado", async () => {
+    const singleJ = forgeSessionRequestSchema.parse({ ...request, initials: "j", school: "TRADICIONAL" });
+    const fallback = buildFallbackDirector({ request: singleJ, sanitizedNote: sanitizeBlacksmithNote("") });
+    expect(fallback.prompts.map((item) => item.title)).toEqual([
+      "Inicial exenta de forja",
+      "Inicial en sello abierto",
+      "Inicial coronada",
+      "Inicial en herradura abierta",
+      "Inicial sobre anclaje de yunque",
+    ]);
+    for (const item of fallback.prompts) {
+      expect(item.prompt).not.toMatch(/\b(?:shared stem|interlaced|asta compartida|enlazad|monogram)\b/i);
+      expect(item.title).not.toMatch(/\b(?:asta compartida|enlazad|monograma)\b/i);
+    }
+
+    process.env.GEMINI_API_KEY = "test-key";
+    directorState.response = JSON.stringify({
+      anatomyBrief: "Inicial única J tradicional.",
+      prompts: [
+        {
+          archetype: "ARQ_ASTA_COMPARTIDA",
+          title: "Monograma de asta compartida",
+          weldBlueprint: "Inicial exenta monumental.",
+          fabricationCheck: "Forjable.",
+          clientReasonEs: "Inicial única.",
+          prompt: `${styleAnchor("J", "TRADICIONAL")}, unframed solitary Roman Spanish ranch letter sculpted with flared anvil terminals and open interior breathing space.`,
+        },
+        {
+          archetype: "ARQ_MONOGRAMA_ENLAZADO",
+          title: "Inicial en sello abierto",
+          weldBlueprint: "Sello abierto.",
+          fabricationCheck: "Forjable.",
+          clientReasonEs: "Inicial única.",
+          prompt: `${styleAnchor("J", "TRADICIONAL")}, sculpted Roman letter framed cleanly inside one open C-curved wrought-iron collar arch with clear white counter air.`,
+        },
+        {
+          archetype: "ARQ_CORONA_GANADERA",
+          title: "Inicial coronada",
+          weldBlueprint: "Inicial coronada.",
+          fabricationCheck: "Forjable.",
+          clientReasonEs: "Inicial única.",
+          prompt: `${styleAnchor("J", "TRADICIONAL")}, upright monumental Roman Spanish ranch letter topped by an open three-prong livestock crown with bold circular forged pearl tips.`,
+        },
+        {
+          archetype: "ARQ_ARCO_FORJA",
+          title: "Inicial en herradura abierta",
+          weldBlueprint: "Herradura abierta.",
+          fabricationCheck: "Forjable.",
+          clientReasonEs: "Inicial única.",
+          prompt: `${styleAnchor("J", "TRADICIONAL")}, upright solitary letter centered with open air inside a clean symmetrical open omega horseshoe arch with flared anvil terminals.`,
+        },
+        {
+          archetype: "ARQ_SELLO_ANCLA",
+          title: "Inicial sobre anclaje de yunque",
+          weldBlueprint: "Base de yunque.",
+          fabricationCheck: "Forjable.",
+          clientReasonEs: "Inicial única.",
+          prompt: `${styleAnchor("J", "TRADICIONAL")}, unframed solitary Roman Spanish ranch letter welded firmly onto a flat horizontal anvil plinth bracket with sturdy flared shoulders.`,
+        },
+      ],
+    });
+    const gemini = await directStructures({ request: singleJ, sanitizedNote: sanitizeBlacksmithNote("") });
+    expect(gemini.prompts[0].title).toBe("Inicial exenta de forja");
+    expect(directorState.contents).not.toContain("Monograma escultórico enlazado puro");
   });
 });

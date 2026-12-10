@@ -276,6 +276,7 @@ export async function auditRasterPhaseA(png: Buffer, options: PhaseAOptions): Pr
 }
 
 const phaseBResponseSchema = z.object({
+  exactInitialsRead: z.string().optional(),
   initialsMatch: z.boolean().default(true),
   leftToRight: z.boolean().default(true),
   animalFree: z.boolean(),
@@ -535,8 +536,16 @@ function unverifiedVerdict(index: number): PhaseBItemVerdict {
   };
 }
 
-function verdictForAudit(audit: z.infer<typeof phaseBResponseSchema>, index: number): PhaseBItemVerdict {
+function verdictForAudit(
+  audit: z.infer<typeof phaseBResponseSchema>,
+  index: number,
+  expectedInitials: string,
+): PhaseBItemVerdict {
   const failedFlags: string[] = [];
+  const exactReadMismatch =
+    audit.exactInitialsRead !== undefined &&
+    normalizeInitialsRead(audit.exactInitialsRead) !== normalizeInitialsRead(expectedInitials);
+  if (exactReadMismatch) failedFlags.push("wrong_or_missing_letter");
   if (!audit.animalFree) failedFlags.push("animal");
   if (!audit.threeDFree || audit.flatBlackOnWhite === false) failedFlags.push("not_flat");
   if (audit.logoFree === false) failedFlags.push("logo");
@@ -563,7 +572,7 @@ function verdictForAudit(audit: z.infer<typeof phaseBResponseSchema>, index: num
     index,
     passed: failedFlags.length === 0,
     criticalPass: failedFlags.length === 0,
-    initialsReadable: audit.initialsMatch,
+    initialsReadable: audit.initialsMatch && !exactReadMismatch,
     score: Math.max(0, 100 - softFlags.reduce((sum, flag) => sum + (SOFT_FLAG_PENALTIES[flag] ?? 0), 0)),
     failedFlags,
     softFlags,
@@ -571,14 +580,21 @@ function verdictForAudit(audit: z.infer<typeof phaseBResponseSchema>, index: num
   };
 }
 
-function parsePhaseBAudit(text: string, index: number): PhaseBItemVerdict {
+export function normalizeInitialsRead(value: string): string {
+  return value
+    .normalize("NFC")
+    .toUpperCase()
+    .replace(/[^A-ZÑ]/g, "");
+}
+
+function parsePhaseBAudit(text: string, index: number, expectedInitials: string): PhaseBItemVerdict {
   const body = stripMarkdownFence(text);
   if (!body) throw new Error("json_parse_error:empty_response");
   const record = extractAuditRecord(extractJsonPayload(body));
   if (!record) throw new Error(`json_parse_error:no_object:${sanitizeGateSnippet(body)}`);
   const parsed = phaseBResponseSchema.safeParse(record);
   if (!parsed.success) throw new Error(`schema_mismatch:${sanitizeGateSnippet(body)}`);
-  return verdictForAudit(parsed.data, index);
+  return verdictForAudit(parsed.data, index, expectedInitials);
 }
 
 function aggregatePhaseB(verdicts: PhaseBItemVerdict[]): PhaseBBatchResult {
@@ -625,20 +641,26 @@ const FINIAL_EXPECTATION: Record<FinialChoiceV3, string> = {
 };
 
 function phaseBInstruction(input: PhaseBBatchInput): string {
-  const singleLetter =
-    [...input.initials].length === 1
-      ? `The client asked for exactly one single letter "${input.initials}": exactly one glyph of "${input.initials}" must appear. A doubled, repeated or mirrored duplicate such as two identical letters is a hard failure, and so is any invented extra letter.`
-      : `The client asked for the letters "${input.initials}", each of them once.`;
+  const single = [...input.initials].length === 1;
+  const singleLetter = single
+    ? `Only exactly one single letter "${input.initials}" is expected: a single glyph of "${input.initials}" must appear. Any doubled, repeated, mirrored duplicate or invented extra letter is a hard failure.`
+    : `All letters "${input.initials}" must appear once each in strict left-to-right order.`;
   const schoolRule =
     input.school === "HERALDICO"
       ? "\nThe client explicitly chose the HERALDICO school: a thin single-line symmetrical open heraldic escutcheon contour or classic heraldic cartouche with generous white interior around intact capitals is canonical and expected here; never reject clean open heraldic linework as logoFree false or brokenFrameFree false unless it is a solid filled sports badge, 3D emblem, or distorted asymmetric broken frame."
       : input.school === "GEOMETRICO"
         ? "\nThe client explicitly chose the GEOMETRICO school: crisp architectural monoline capitals centered with generous white air inside a thin single-line open circular ring or diamond contour are canonical and expected here; never reject clean open geometric linework as logoFree false or brokenFrameFree false unless it is a solid filled badge, 3D emblem, or distorted asymmetric broken frame."
         : "";
-  return `Audit this single Spanish cattle branding iron proposal for the exact initials "${input.initials}".
+  return `STEP 1 (BLIND LETTER TRANSCRIPTION — DO THIS FIRST BEFORE READING STEP 2):
+Look strictly at the black graphic inside the image. Completely ignore any letters mentioned later.
+Transcribe literally every clearly legible upright uppercase Latin letter (A-Z, Ñ) visible from left to right into "exactInitialsRead" as a single uppercase string.
+If the image is an abstract symbol, an anchor, a horseshoe or ornament with no clear letter, or a distorted unreadable scribble, return "" for "exactInitialsRead". Never guess and never copy expected letters into "exactInitialsRead".
+
+STEP 2 (STRUCTURAL AUDIT):
+Now audit this Spanish cattle branding iron design against expected initials "${input.initials}".
 ${singleLetter}
 The requested finial is ${input.finial}: ${FINIAL_EXPECTATION[input.finial]}.${schoolRule}
-Answer with exactly one flat compact JSON object and no markdown: {"initialsMatch":true,"leftToRight":true,"animalFree":true,"threeDFree":true,"flatBlackOnWhite":true,"extraTextFree":true,"finialMatches":true,"legible":true,"forgeWelded":true,"logoFree":true,"crownCanonical":true,"muralCrownFree":true,"finialCorrect":true,"finialContradiction":false,"brokenFrameFree":true,"letterDuplicationFree":true,"lettersIntact":true,"curvesUnpierced":true,"ornamentsIntegrated":true,"forgeableGeometry":true,"reason":"one short sentence"}.
+Answer with one compact flat JSON object and no markdown: {"exactInitialsRead":"","initialsMatch":true,"leftToRight":true,"animalFree":true,"threeDFree":true,"flatBlackOnWhite":true,"extraTextFree":true,"finialMatches":true,"legible":true,"forgeWelded":true,"logoFree":true,"crownCanonical":true,"muralCrownFree":true,"finialCorrect":true,"finialContradiction":false,"brokenFrameFree":true,"letterDuplicationFree":true,"lettersIntact":true,"curvesUnpierced":true,"ornamentsIntegrated":true,"forgeableGeometry":true,"reason":"one short sentence"}.
 reason is at most one short sentence and never a long description.
 leftToRight only records reading order and initialsMatch only records your OCR confidence; both record visual confidence while lettersIntact strictly enforces upright horizontal left-to-right integrity.
 Mark lettersIntact false whenever any requested letter is missing, suffers broken/amputated limbs (e.g. M losing its right leg and reading as N, or broken A/V/R), sits stacked vertically in a column, is tilted/tumbled/mirrored/inverted in Western style, or creates an unwanted ghost glyph (such as AE, 8, $); intentional welded shared vertical stems, shared parallel diagonals, or welded belt bridges where every requested letter remains clearly readable left-to-right are valid forge joins and keep lettersIntact true.
@@ -672,6 +694,7 @@ async function auditSingleImage(
   apiKey: string,
   models: string[],
   instruction: string,
+  expectedInitials: string,
 ): Promise<PhaseBSingleAudit> {
   const failures: string[] = [];
   for (const model of models) {
@@ -702,7 +725,7 @@ async function auditSingleImage(
         continue;
       }
       try {
-        return { verdict: parsePhaseBAudit(text, index), model, failures };
+        return { verdict: parsePhaseBAudit(text, index, expectedInitials), model, failures };
       } catch (error) {
         failures.push(`#${index}@${model}:${gateFailureReason(error)}`);
         return { verdict: null, model: null, failures };
@@ -736,7 +759,7 @@ export async function auditRasterBatchPhaseB(input: PhaseBBatchInput): Promise<P
 
   const instruction = phaseBInstruction(input);
   const audits = await mapWithConcurrency(resized, GATE_CONCURRENCY, (png, index) =>
-    auditSingleImage(png, index, apiKey, models, instruction),
+    auditSingleImage(png, index, apiKey, models, instruction, input.initials),
   );
   const verdicts = audits.map((audit, index) => audit.verdict ?? unverifiedVerdict(index));
   const audited = verdicts.filter((verdict) => !verdict.softFlags.includes("not_audited")).length;

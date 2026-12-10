@@ -101,6 +101,7 @@ describe("clave de caché semántica", () => {
         {
           slot: 0,
           archetype: "ARQ_CORONA_GANADERA",
+          archetypeLabel: "Emblema coronado de finca",
           forgeabilityIndex: 81,
           scores: { legibility: 90, balance: 80, forgeability: 81 },
           maskBase64: Buffer.from("mask").toString("base64"),
@@ -108,9 +109,11 @@ describe("clave de caché semántica", () => {
       ],
     });
 
+    expect(SEMANTIC_CACHE_VERSION).toBe(9);
     const cached = await readSemanticCache(key);
     expect(cached?.entries).toHaveLength(1);
     expect(cached?.entries[0].archetype).toBe("ARQ_CORONA_GANADERA");
+    expect(cached?.entries[0].archetypeLabel).toBe("Emblema coronado de finca");
   });
 });
 

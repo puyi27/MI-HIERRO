@@ -8,18 +8,22 @@ import {
   FORGEABILITY_THRESHOLDS,
   ORTHOGONAL_ARCHETYPE_SLOTS,
   RECRAFT_V4_POSITIVE_VOCABULARY,
+  SCHOOL_GEOMETRIES,
   SINGLE_LETTER_FORGE_MODES,
   TAURINE_FINIALS,
   TAURINE_PROFILE_NUANCES,
   TAURINE_STRUCTURES,
   UNIFIED_MULTIUSE_THRESHOLDS,
   WELD_ARCHITECTURE_CODES,
+  archetypeLabelFor,
   buildInitialsForgeDirective,
   clearanceForUseCase,
   describeInitialsAnatomy,
   frameAllowedFor,
+  quotedInitialsPhrase,
   resolveFinial,
   structureForArchetype,
+  styleAnchor,
   translateCanonToEnglish,
 } from "@/lib/ai/taurineCanon";
 import { sanitizeBlacksmithNote } from "@/lib/ai/sanitizeBlacksmithNote";
@@ -194,5 +198,34 @@ describe("matriz morfológica de 27 letras y perfil unificado multiuso", () => {
     expect(buildInitialsForgeDirective("AA")).toContain("Repeated initials");
     expect(buildInitialsForgeDirective("MSR")).toContain("Three-letter trio");
     expect(buildInitialsForgeDirective("FCD")).toContain("Three-letter trio");
+  });
+
+  it("mantiene anclas de dirección artística con lectura L->R explícita, HERALDICO sin cajas repetidas y 100 % positivo", () => {
+    expect(quotedInitialsPhrase("CE")).toBe('uppercase letters "C" and "E" reading strictly left to right');
+    expect(quotedInitialsPhrase("R")).toBe('single upright uppercase letter "R"');
+    expect(quotedInitialsPhrase("JGA")).toBe('uppercase letters "J", "G" and "A" reading strictly left to right');
+
+    const anchor = styleAnchor("MS", "TRADICIONAL");
+    expect(anchor).toContain("#000000");
+    expect(anchor).toContain("#FFFFFF");
+    expect(anchor).toContain('uppercase letters "M" and "S" reading strictly left to right');
+    expect(anchor).not.toMatch(/\b(?:no|not|without|never|zero|avoid|none)\b/i);
+    expect(archetypeLabelFor("ARQ_SELLO_ANCLA", "AUTO")).toBe("Hierro con anclaje de forja");
+    expect(archetypeLabelFor("ARQ_ASTA_COMPARTIDA", "AUTO", "J")).toBe("Inicial exenta de forja");
+    expect(archetypeLabelFor("ARQ_MONOGRAMA_ENLAZADO", "AUTO", "J")).toBe("Inicial en sello abierto");
+    expect(archetypeLabelFor("ARQ_CORONA_GANADERA", "AUTO", "J")).toBe("Inicial coronada");
+    expect(archetypeLabelFor("ARQ_CORONA_GANADERA", "CRUZ", "J")).toBe("Inicial con cruz de forja");
+    expect(archetypeLabelFor("ARQ_CORONA_GANADERA", "NONE", "J")).toBe("Inicial exenta monumental");
+    expect(archetypeLabelFor("ARQ_ARCO_FORJA", "AUTO", "J")).toBe("Inicial en herradura abierta");
+    expect(archetypeLabelFor("ARQ_SELLO_ANCLA", "AUTO", "J")).toBe("Inicial sobre anclaje de yunque");
+
+    const heraldic = SCHOOL_GEOMETRIES.HERALDICO;
+    const framed = Object.entries(heraldic).filter(([, spec]) => /cartouche|shield|box|frame\b/i.test(spec.clauseEn));
+    expect(framed.map(([key]) => key)).toEqual(["ARQ_ARCO_FORJA"]);
+    for (const school of ["TRADICIONAL", "MONOGRAMA", "HERALDICO", "GEOMETRICO"] as const) {
+      for (const spec of Object.values(SCHOOL_GEOMETRIES[school])) {
+        expect(spec.clauseEn).not.toMatch(/\b(?:no|not|without|never|zero|avoid|none)\b/i);
+      }
+    }
   });
 });

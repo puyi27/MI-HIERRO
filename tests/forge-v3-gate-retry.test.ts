@@ -233,6 +233,15 @@ describe("reintento selectivo del Quality Gate", () => {
     const secondRun = await runSession({ ...validBody, initials: "MV" });
     const secondCompleted = secondRun.events.at(-1);
     expect(secondCompleted.proposals.map((p: { slot: number }) => p.slot)).toEqual([0, 1, 3, 4]);
+
+    resetMemoryJobStore();
+    resetMemorySemanticCache();
+    resetMemoryRateLimit();
+    gateState.batches = [];
+    gateState.severeFlag = "wrong_or_missing_letter";
+    const thirdRun = await runSession({ ...validBody, initials: "CE" });
+    const thirdCompleted = thirdRun.events.at(-1);
+    expect(thirdCompleted.proposals.map((p: { slot: number }) => p.slot)).toEqual([0, 1, 3, 4]);
   });
 
   it("rescata el mejor intento no severo tras reintento cuando el fallo es de ornamento desconectado", async () => {
@@ -242,5 +251,27 @@ describe("reintento selectivo del Quality Gate", () => {
     const completed = events.at(-1);
     expect(completed.type).toBe("completed");
     expect(completed.proposals).toHaveLength(5);
+  });
+
+  it("reintenta un fallo de lectura ciega wrong_or_missing_letter con prompt limpio de alta legibilidad para una inicial", async () => {
+    gateState.severeFlag = "wrong_or_missing_letter";
+    gateState.retryPasses = true;
+    const { events, fetchMock } = await runSession({ ...validBody, initials: "J" });
+    const completed = events.at(-1);
+    expect(completed.type).toBe("completed");
+    expect(completed.proposals).toHaveLength(5);
+    expect(completed.proposals.map((p: { archetypeLabel: string }) => p.archetypeLabel)).toEqual([
+      "Inicial exenta de forja",
+      "Inicial en sello abierto",
+      "Inicial coronada",
+      "Inicial en herradura abierta",
+      "Inicial sobre anclaje de yunque",
+    ]);
+    const retryCall = fetchMock.mock.calls[5] as unknown[] | undefined;
+    const retryInit = retryCall?.[1] as { body?: unknown } | undefined;
+    const retryBodySent = JSON.parse(String(retryInit?.body ?? "{}")) as { prompt?: string };
+    expect(retryBodySent.prompt).toContain('single upright uppercase letter "J"');
+    expect(retryBodySent.prompt).toContain("crystal-clear upright letterform silhouette");
+    expect(retryBodySent.prompt).not.toMatch(/\b(?:no|not|without|never|zero|avoid|none)\b/i);
   });
 });

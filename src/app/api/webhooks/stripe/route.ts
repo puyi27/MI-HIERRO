@@ -7,6 +7,12 @@ import { fulfilPaidOrder } from "@/lib/stripe/fulfilment";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function extractPaymentIntentId(session: Stripe.Checkout.Session): string | null {
+  return typeof session.payment_intent === "string"
+    ? session.payment_intent
+    : (session.payment_intent?.id ?? null);
+}
+
 export async function POST(request: Request) {
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -35,13 +41,24 @@ export async function POST(request: Request) {
     if (!orderId) {
       return NextResponse.json({ received: true, ignored: "sin orderId" }, { status: 200 });
     }
-    const paymentIntent =
-      typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;
-    const result = await fulfilPaidOrder(orderId, paymentIntent, siteOrigin(request));
+    if (session.payment_status === "unpaid") {
+      return NextResponse.json({ received: true, pendingAsync: true }, { status: 200 });
+    }
+    const result = await fulfilPaidOrder(orderId, extractPaymentIntentId(session), siteOrigin(request));
     return NextResponse.json({ received: true, duplicate: result?.duplicate ?? false }, { status: 200 });
   }
 
-  if (event.type === "checkout.session.expired") {
+  if (event.type === "checkout.session.async_payment_succeeded") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const orderId = session.metadata?.orderId;
+    if (!orderId) {
+      return NextResponse.json({ received: true, ignored: "sin orderId" }, { status: 200 });
+    }
+    const result = await fulfilPaidOrder(orderId, extractPaymentIntentId(session), siteOrigin(request));
+    return NextResponse.json({ received: true, duplicate: result?.duplicate ?? false }, { status: 200 });
+  }
+
+  if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const orderId = session.metadata?.orderId;
     if (orderId) {

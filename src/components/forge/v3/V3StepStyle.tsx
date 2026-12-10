@@ -5,7 +5,6 @@ import Image from "next/image";
 import { AlertCircle, ChevronDown, Hammer, ImagePlus, Loader2 } from "lucide-react";
 import {
   V3_ARCHITECTURES,
-  V3_FINIAL_CHOICES,
   V3_SCHOOLS,
   V3_SCHOOL_META,
   V3_STROKE_CHARACTERS,
@@ -38,8 +37,10 @@ const FINIAL_LABEL: Record<FinialChoiceV3, string> = {
   CORONA: "Corona",
   CRUZ: "Cruz",
   ESPUELA: "Espuela",
-  ANCLA: "Ancla",
+  ANCLA: "Media luna",
 };
+
+const VISIBLE_FINIAL_CHOICES: readonly FinialChoiceV3[] = ["AUTO", "NONE", "CORONA", "CRUZ", "ANCLA"];
 
 const STROKE_LABEL: Record<StrokeCharacterV3, string> = {
   FINO: "Fino",
@@ -185,7 +186,7 @@ export function V3StepStyle({
 
           <p className="eyebrow-muted mt-6">Remate taurino</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {V3_FINIAL_CHOICES.map((finial) => (
+            {VISIBLE_FINIAL_CHOICES.map((finial) => (
               <span key={finial} data-testid={`v3-finial-${finial}`}>
                 <Chip
                   label={FINIAL_LABEL[finial]}
@@ -231,7 +232,7 @@ export function V3StepStyle({
               className="mt-2 w-full resize-none border border-forge-border bg-forge-white px-3 py-2.5 text-xs leading-relaxed text-forge-ink outline-none transition focus:border-forge-leather"
             />
             <p className="mt-1.5 text-xs leading-relaxed text-forge-graphite">
-              Si pides algo figurativo, el saneador lo traduce a geometría de forja y te avisará al terminar.
+              Si pides figuras o animales, el taller los interpreta en trazo forjable.
             </p>
           </div>
         </div>
@@ -242,7 +243,7 @@ export function V3StepStyle({
           <div className="min-w-0">
             <p className="eyebrow-muted">Referencia opcional</p>
             <p className="mt-1 text-xs leading-relaxed text-forge-graphite">
-              Solo el ADN del trazo, las proporciones o el boceto. Una sola imagen.
+              Sube una foto o boceto propio para guiar el estilo y las proporciones.
             </p>
           </div>
           <label

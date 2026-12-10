@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CheckCircle2, Clock3, Download, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Clock3, Download, RefreshCw, ShieldAlert } from "lucide-react";
 import { getStore } from "@/lib/store";
 import { verifyDownloadToken } from "@/lib/security/tokens";
+import { getCommercialSku, isCommercialSku } from "@/lib/stripe/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -43,8 +44,18 @@ export default async function DescargaPage({ params }: { params: Promise<{ token
     );
   }
 
-  const design = order.designId ? await store.getDesign(order.designId) : null;
+  const meta = order.metadata ?? {};
+  const isV3 = meta.engineVersion === "v3" && typeof meta.renderId === "string";
+  const v3Sku = isCommercialSku(meta.sku) ? getCommercialSku(meta.sku) : null;
+  const v3RenderId = typeof meta.renderId === "string" ? meta.renderId : "";
+  const v3Initials = typeof meta.initials === "string" ? meta.initials : "";
+  const v3School = typeof meta.school === "string" ? meta.school : "";
+  const v3Forgeability = typeof meta.forgeabilityIndex === "number" ? meta.forgeabilityIndex : null;
+
+  const design = !isV3 && order.designId ? await store.getDesign(order.designId) : null;
   const isPaid = order.status === "paid";
+
+  const orderTitle = isV3 && v3Sku ? v3Sku.name : order.product === "premium" ? "Pack Digital Premium" : "Informe de Similitud";
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24">
@@ -61,9 +72,29 @@ export default async function DescargaPage({ params }: { params: Promise<{ token
             <Clock3 className="h-5 w-5 text-forge-leather" aria-hidden />
           )}
           <span>
-            Pedido {order.id.slice(0, 8).toUpperCase()} · {order.product === "premium" ? "Pack Digital Premium" : "Informe de Similitud"}
+            Pedido {order.id.slice(0, 8).toUpperCase()} · {orderTitle}
           </span>
         </div>
+
+        {isV3 && v3RenderId ? (
+          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
+            <img
+              src={`/api/forge/preview/${v3RenderId}`}
+              alt={`Vista previa del hierro ${v3Initials}`}
+              width={180}
+              height={180}
+              className="h-40 w-40 border border-forge-border bg-forge-void object-contain"
+            />
+            <div className="space-y-1 text-sm text-forge-graphite">
+              <p className="font-display text-xl tracking-wide text-forge-ink">
+                Iniciales {v3Initials || "MI HIERRO"}
+              </p>
+              {v3School ? <p>Escuela: {v3School}</p> : null}
+              {v3Forgeability !== null ? <p>Índice de forjabilidad: {v3Forgeability}/100</p> : null}
+              {v3Sku ? <p>{v3Sku.tagline}</p> : null}
+            </div>
+          </div>
+        ) : null}
 
         {design ? (
           <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -91,11 +122,17 @@ export default async function DescargaPage({ params }: { params: Promise<{ token
               <Download className="h-4 w-4" aria-hidden />
               Descargar ZIP completo
             </a>
-            <ul className="mt-5 space-y-1 text-xs leading-relaxed text-forge-graphite">
-              <li>Vector negro y variante marfil en SVG saneado, sin fondo.</li>
-              <li>PNG 4096x4096 transparente a 300 DPI.</li>
-              <li>Ficha técnica del herrero en PDF con cotas de 100 / 60 / 14 mm.</li>
-              <li>DXF de corte láser con polilíneas cerradas en milímetros.</li>
+            <ul className="mt-5 space-y-1.5 text-xs leading-relaxed text-forge-graphite">
+              {isV3 && v3Sku ? (
+                v3Sku.deliverables.map((item) => <li key={item}>· {item}</li>)
+              ) : (
+                <>
+                  <li>Vector negro y variante marfil en SVG saneado, sin fondo.</li>
+                  <li>PNG 4096x4096 transparente a 300 DPI.</li>
+                  <li>Ficha técnica del herrero en PDF con cotas de 100 / 60 / 14 mm.</li>
+                  <li>DXF de corte láser con polilíneas cerradas en milímetros.</li>
+                </>
+              )}
             </ul>
           </div>
         ) : null}
@@ -109,8 +146,15 @@ export default async function DescargaPage({ params }: { params: Promise<{ token
         ) : null}
 
         {!isPaid ? (
-          <div className="mt-6 border border-forge-border bg-forge-paper p-5 text-sm leading-relaxed text-forge-graphite">
-            Stripe todavía no ha confirmado el pago. Si acabas de pagar, espera unos segundos y recarga esta página.
+          <div className="mt-6 space-y-4 border border-forge-border bg-forge-paper p-5 text-sm leading-relaxed text-forge-graphite">
+            <p>
+              Stripe todavía no ha confirmado el pago o el empaquetado industrial está terminando. Si acabas de pagar,
+              espera unos segundos y actualiza el estado.
+            </p>
+            <a href={`/descarga/${token}`} className="btn-ghost w-fit text-xs">
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+              Actualizar estado
+            </a>
           </div>
         ) : null}
       </div>

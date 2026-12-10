@@ -142,6 +142,63 @@ export function buildVariateBody(image: Buffer): VariateBody {
   };
 }
 
+function pngBlob(buffer: Buffer): Blob {
+  return new Blob([new Uint8Array(buffer)], { type: "image/png" });
+}
+
+export function buildImageToImageFormData(
+  prompt: string,
+  image: Buffer,
+  strength: number,
+  options: { model?: string; v3StyleId?: string | null } = {},
+): FormData {
+  const model = options.model ?? refineModel();
+  const form = new FormData();
+  form.append("image", pngBlob(image), "source.png");
+  form.append("model", model);
+  form.append("prompt", prompt);
+  form.append("strength", String(clampRefineStrength(strength)));
+  form.append("n", "1");
+  form.append("response_format", "b64_json");
+  form.append("image_format", "png");
+  form.append(
+    "controls",
+    JSON.stringify({
+      colors: [{ rgb: [0, 0, 0] }],
+      background_color: { rgb: [255, 255, 255] },
+    }),
+  );
+  if (isRecraftV3RefineModel(model) && options.v3StyleId) {
+    form.append("style_id", options.v3StyleId);
+    form.append("negative_prompt", REFINE_NEGATIVE_PROMPT);
+  }
+  return form;
+}
+
+export function buildInpaintFormData(prompt: string, image: Buffer, mask: Buffer, styleId: string): FormData {
+  const form = new FormData();
+  form.append("image", pngBlob(image), "source.png");
+  form.append("mask", pngBlob(mask), "mask.png");
+  form.append("model", RECRAFT_V3_MODEL);
+  form.append("prompt", prompt);
+  form.append("negative_prompt", REFINE_NEGATIVE_PROMPT);
+  form.append("style_id", styleId);
+  form.append("n", "1");
+  form.append("response_format", "b64_json");
+  form.append("image_format", "png");
+  return form;
+}
+
+export function buildVariateFormData(image: Buffer): FormData {
+  const form = new FormData();
+  form.append("image", pngBlob(image), "source.png");
+  form.append("size", "1024x1024");
+  form.append("n", "1");
+  form.append("response_format", "b64_json");
+  form.append("image_format", "png");
+  return form;
+}
+
 const CANON_TAIL = `Flat black ${CANON_GLOBAL_RULES.ink.foreground} on pure white ${CANON_GLOBAL_RULES.ink.background}, solid forged iron strip welded as one piece, open counters, no animals, no three-dimensional shading, no extra lettering.`;
 
 const IMAGE_TO_IMAGE_ACTION_PROMPT: Record<"THICKER" | "THINNER" | "CLEANER", string> = {
@@ -189,17 +246,22 @@ async function downloadImage(url: string): Promise<Buffer | null> {
   return buffer.length > 0 ? buffer : null;
 }
 
-async function postImage(path: string, body: unknown): Promise<Buffer> {
-  const response = await fetch(`${recraftBaseUrl()}${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${requireApiKey()}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-    signal: AbortSignal.timeout(90_000),
-  });
+async function postMultipartImage(path: string, formData: FormData): Promise<Buffer> {
+  let response: Response;
+  try {
+    response = await fetch(`${recraftBaseUrl()}${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${requireApiKey()}`,
+      },
+      body: formData,
+      cache: "no-store",
+      signal: AbortSignal.timeout(90_000),
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "fallo de red";
+    throw new RecraftV4Error(504, detail);
+  }
 
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 600);
@@ -226,9 +288,9 @@ export async function refineImageToImage(input: {
   action: "THICKER" | "THINNER" | "CLEANER";
   v3StyleId?: string | null;
 }): Promise<Buffer> {
-  return postImage(
+  return postMultipartImage(
     "/images/imageToImage",
-    buildImageToImageBody(input.prompt, input.image, REFINE_STRENGTH_BY_ACTION[input.action], {
+    buildImageToImageFormData(input.prompt, input.image, REFINE_STRENGTH_BY_ACTION[input.action], {
       v3StyleId: input.v3StyleId,
     }),
   );
@@ -240,9 +302,9 @@ export async function refineInpaint(input: {
   mask: Buffer;
   styleId: string;
 }): Promise<Buffer> {
-  return postImage("/images/inpaint", buildInpaintBody(input.prompt, input.image, input.mask, input.styleId));
+  return postMultipartImage("/images/inpaint", buildInpaintFormData(input.prompt, input.image, input.mask, input.styleId));
 }
 
 export async function refineVariate(image: Buffer): Promise<Buffer> {
-  return postImage("/images/variateImage", buildVariateBody(image));
+  return postMultipartImage("/images/variateImage", buildVariateFormData(image));
 }

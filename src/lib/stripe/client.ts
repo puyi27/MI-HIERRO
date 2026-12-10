@@ -26,6 +26,17 @@ export function stripeIsConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
 
+export function checkoutPaymentMethodTypes(): Array<"card" | "bizum"> {
+  const flag = process.env.STRIPE_ENABLE_BIZUM?.trim().toLowerCase();
+  if (flag === "1" || flag === "true") return ["card", "bizum"];
+  return ["card"];
+}
+
+export function isBizumUnsupportedError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /bizum|payment_method_types|allowed_payment_method_types|invalid payment method/i.test(message);
+}
+
 export function siteOrigin(request: Request): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   if (configured && configured.startsWith("http")) return configured.replace(/\/$/, "");

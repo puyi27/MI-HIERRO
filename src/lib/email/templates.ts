@@ -1,14 +1,29 @@
 const WRAP_START = `<div style="background:#0C0B0A;padding:32px;font-family:Georgia,serif;color:#F2E9DA"><div style="max-width:560px;margin:0 auto;border:1px solid #2B2622;padding:32px">`;
 const WRAP_END = `<p style="color:#8E8375;font-size:12px;line-height:1.6;margin-top:32px">MI HIERRO propone y orienta; no certifica disponibilidad ante RUCTL, OEPM, EUIPO ni OMPI. Referencia RD 787/2023.</p></div></div>`;
 
-export function premiumEmail(downloadUrl: string, name: string): { subject: string; html: string } {
+export function premiumEmail(
+  downloadUrl: string,
+  name: string,
+  options?: { packName?: string; deliverables?: readonly string[] },
+): { subject: string; html: string } {
   const greeting = name ? `Hola, ${name}:` : "Hola:";
+  const packTitle = options?.packName ?? "Pack Digital Premium MI HIERRO";
+  const items =
+    options?.deliverables && options.deliverables.length > 0
+      ? options.deliverables
+      : [
+          "SVG forjable optimizado sin texto ni fondo",
+          "PNG transparente en alta resolución (4096 px)",
+          "Kit editorial y de taller",
+        ];
+  const itemsHtml = items.map((item) => `<li style="margin:6px 0">${item}</li>`).join("");
   return {
-    subject: "Tu Pack Digital Premium MI HIERRO",
+    subject: `Tu ${packTitle}`,
     html: `${WRAP_START}
       <h1 style="font-size:26px;font-weight:400;color:#C89B63;margin:0 0 20px">Tu hierro, listo para forjar</h1>
       <p style="line-height:1.7">${greeting}</p>
-      <p style="line-height:1.7">El pago se ha confirmado. Desde este enlace puedes descargar el ZIP con el SVG forjable, el PNG transparente en alta resolución y el kit de redes:</p>
+      <p style="line-height:1.7">El pago se ha confirmado para <strong>${packTitle}</strong>. En este enlace privado puedes descargar tu ZIP completo:</p>
+      <ul style="line-height:1.6;color:#DDD4C6;padding-left:20px;margin:16px 0">${itemsHtml}</ul>
       <p style="margin:28px 0"><a href="${downloadUrl}" style="background:#C89B63;color:#0C0B0A;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Descargar mi pack</a></p>
       <p style="line-height:1.7;color:#B9AD9C;font-size:14px">El enlace caduca en 72 horas. Antes de fabricar o usar el hierro, recomendamos una revisión profesional de similitud.</p>
       ${WRAP_END}`,

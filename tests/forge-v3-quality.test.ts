@@ -787,4 +787,48 @@ describe("Quality Gate Fase B", () => {
     expect(result?.items[4].passed).toBe(true);
     expect(result?.passedCount).toBe(1);
   });
+
+  it("exige coincidencia estricta de exactInitialsRead en Fase B y tolera espacios/signos", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    visionState.responses = [
+      JSON.stringify({ ...phaseBAudit(), exactInitialsRead: "AC" }),
+      JSON.stringify({ ...phaseBAudit(), exactInitialsRead: "C" }),
+      JSON.stringify({ ...phaseBAudit(), exactInitialsRead: "C E" }),
+      JSON.stringify({ ...phaseBAudit(), exactInitialsRead: "c-e" }),
+      JSON.stringify({ ...phaseBAudit(), exactInitialsRead: "CE" }),
+    ];
+    const result = await auditRasterBatchPhaseB({
+      images: await batchImages(),
+      initials: "CE",
+      finial: "AUTO",
+      school: "TRADICIONAL",
+    });
+    expect(visionState.prompts[0]).toContain("exactInitialsRead");
+    expect(visionState.prompts[0]).toContain("STEP 1 (BLIND LETTER TRANSCRIPTION");
+    expect(visionState.prompts[0].indexOf("STEP 1 (BLIND LETTER TRANSCRIPTION")).toBeLessThan(
+      visionState.prompts[0].indexOf("STEP 2 (STRUCTURAL AUDIT)"),
+    );
+    expect(result?.items[0].passed).toBe(false);
+    expect(result?.items[0].initialsReadable).toBe(false);
+    expect(result?.items[0].failedFlags).toContain("wrong_or_missing_letter");
+    expect(result?.items[1].passed).toBe(false);
+    expect(result?.items[1].failedFlags).toContain("wrong_or_missing_letter");
+    expect(result?.items[2].passed).toBe(true);
+    expect(result?.items[3].passed).toBe(true);
+    expect(result?.items[4].passed).toBe(true);
+    expect(result?.initialsMatch).toBe(false);
+    expect(result?.passedCount).toBe(3);
+
+    visionState.calls = 0;
+    visionState.responses = [JSON.stringify({ ...phaseBAudit(), exactInitialsRead: "" })];
+    const blindEmpty = await auditRasterBatchPhaseB({
+      images: (await batchImages()).slice(0, 1),
+      initials: "J",
+      finial: "AUTO",
+      school: "TRADICIONAL",
+    });
+    expect(blindEmpty?.items[0].passed).toBe(false);
+    expect(blindEmpty?.items[0].initialsReadable).toBe(false);
+    expect(blindEmpty?.items[0].failedFlags).toContain("wrong_or_missing_letter");
+  });
 });

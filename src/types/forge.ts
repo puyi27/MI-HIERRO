@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMMERCIAL_SKUS } from "@/lib/stripe/catalog";
 
 export const PROFILE_TYPES = ["novillero", "ganaderia", "particular"] as const;
 export const STYLE_TYPES = ["tradicional", "monograma", "geometrico", "heraldico"] as const;
@@ -328,11 +329,20 @@ export const storyRequestSchema = z.object({
 
 export type StoryRequest = z.infer<typeof storyRequestSchema>;
 
-export const checkoutRequestSchema = z.object({
+export const legacyCheckoutRequestSchema = z.object({
   product: z.enum(["premium", "similarity"]),
   designId: z.string().min(1).max(64),
   email: z.email("Introduce un email válido"),
 });
+
+export const v3CheckoutRequestSchema = z.object({
+  sku: z.enum(COMMERCIAL_SKUS),
+  renderId: z.string().regex(/^[a-zA-Z0-9-]{8,80}$/, "Lámina no válida"),
+  forgeSessionId: z.string().min(8).max(80),
+  email: z.union([z.email("Introduce un email válido"), z.literal("")]).optional(),
+});
+
+export const checkoutRequestSchema = z.union([legacyCheckoutRequestSchema, v3CheckoutRequestSchema]);
 
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
 
@@ -341,6 +351,7 @@ export const checkoutResponseSchema = z.object({
   orderId: z.string().min(1),
   url: z.string().optional(),
   downloadUrl: z.string().optional(),
+  sku: z.enum(COMMERCIAL_SKUS).optional(),
   message: z.string().min(1),
 });
 
@@ -384,6 +395,8 @@ export const downloadTokenPayloadSchema = z.object({
   o: z.string().min(1),
   p: z.enum(["premium", "similarity"]),
   x: z.number().int().positive(),
+  sku: z.enum(COMMERCIAL_SKUS).optional(),
+  v: z.literal("v3").optional(),
 });
 
 export type DownloadTokenPayload = z.infer<typeof downloadTokenPayloadSchema>;

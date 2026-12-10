@@ -78,14 +78,27 @@ describe("sesión de forja V3 sin fuga", () => {
     expect(text).not.toContain("<path");
   });
 
-  it("responde 502 limpio sin style_id y no consume cupo", async () => {
+  it("permite forjar sin style_id cuando hay RECRAFT_API_KEY usando recraftv4_1 y devuelve 502 si falta clave", async () => {
+    delete process.env.RECRAFT_STYLE_V4_TRADICIONAL;
+    delete process.env.RECRAFT_API_KEY;
     const response = await POST(sessionRequest(validBody));
     expect(response.status).toBe(502);
     const text = await response.text();
-    expect(text).toContain("style_id");
+    expect(text).toContain("Recraft");
     expect(text).not.toContain("<svg");
     expect(text).not.toContain("<path");
     expect(text).not.toContain("base64");
+  });
+
+  it("responde 502 limpio sin GEMINI_API_KEY cuando FORGE_IMAGE_PROVIDER=gemini", async () => {
+    process.env.FORGE_IMAGE_PROVIDER = "gemini";
+    delete process.env.GEMINI_API_KEY;
+    const response = await POST(sessionRequest(validBody));
+    delete process.env.FORGE_IMAGE_PROVIDER;
+    expect(response.status).toBe(502);
+    const text = await response.text();
+    expect(text).toContain("Gemini");
+    expect(text).not.toContain("<svg");
   });
 
   it("responde 502 limpio sin RECRAFT_API_KEY aunque haya style_id", async () => {

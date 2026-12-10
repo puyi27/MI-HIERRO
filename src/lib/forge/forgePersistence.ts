@@ -364,6 +364,122 @@ export async function listUserForgeJobs(userId: string, limit = 30): Promise<Sav
   }
 }
 
+export interface PersistedRenderInfo {
+  jobId: string;
+  initials: string;
+  school: string;
+  profile: string;
+  archetype: string;
+  forgeabilityIndex: number;
+}
+
+export async function getPersistedForgeJobById(jobId: string): Promise<SavedForgeJobRecord | null> {
+  const prisma = prismaClient();
+  if (!prisma) {
+    const job = memoryHistory.get(jobId);
+    if (!job || job.renders.length === 0) return null;
+    return {
+      jobId: job.jobId,
+      initials: job.initials,
+      profile: job.profile,
+      useCase: job.useCase,
+      school: job.school,
+      architecture: job.architecture,
+      finial: job.finial,
+      createdAt: job.createdAt,
+      renders: job.renders.map((render) => ({
+        renderId: render.rasterKey,
+        slot: render.slot,
+        archetype: render.archetype,
+        archetypeLabel: archetypeLabelFor(render.archetype as ArchetypeV3, job.finial as FinialChoiceV3),
+        previewUrl: `/api/forge/preview/${render.rasterKey}`,
+        storyUrl: `/api/forge/story/${render.rasterKey}`,
+        forgeabilityIndex: render.forgeabilityIndex,
+        ...(render.clientReasonEs ? { clientReasonEs: render.clientReasonEs } : {}),
+      })),
+    };
+  }
+  try {
+    const job = await prisma.forgeJob.findUnique({
+      where: { jobId },
+      include: {
+        renders: {
+          orderBy: { slot: "asc" },
+        },
+      },
+    });
+    if (!job || job.renders.length === 0) return null;
+    return {
+      jobId: job.jobId,
+      initials: job.initials,
+      profile: job.profile,
+      useCase: job.useCase,
+      school: job.school,
+      architecture: job.architecture,
+      finial: job.finial,
+      createdAt: job.createdAt.toISOString(),
+      renders: job.renders.map((render) => ({
+        renderId: render.rasterKey,
+        slot: render.slot,
+        archetype: render.archetype,
+        archetypeLabel: archetypeLabelFor(render.archetype as ArchetypeV3, job.finial as FinialChoiceV3),
+        previewUrl: `/api/forge/preview/${render.rasterKey}`,
+        storyUrl: `/api/forge/story/${render.rasterKey}`,
+        forgeabilityIndex: render.forgeabilityIndex ?? 80,
+        ...(render.clientReasonEs ? { clientReasonEs: render.clientReasonEs } : {}),
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getPersistedRenderInfo(renderId: string): Promise<PersistedRenderInfo | null> {
+  const prisma = prismaClient();
+  if (!prisma) {
+    for (const job of memoryHistory.values()) {
+      const render = job.renders.find((item) => item.rasterKey === renderId);
+      if (render) {
+        return {
+          jobId: job.jobId,
+          initials: job.initials,
+          school: job.school,
+          profile: job.profile,
+          archetype: render.archetype,
+          forgeabilityIndex: render.forgeabilityIndex,
+        };
+      }
+    }
+    return null;
+  }
+  try {
+    const render = await prisma.forgeRender.findFirst({
+      where: { rasterKey: renderId },
+      include: {
+        job: {
+          select: {
+            jobId: true,
+            initials: true,
+            school: true,
+            profile: true,
+          },
+        },
+      },
+    });
+    if (!render) return null;
+    return {
+      jobId: render.job.jobId,
+      initials: render.job.initials,
+      school: render.job.school,
+      profile: render.job.profile,
+      archetype: render.archetype,
+      forgeabilityIndex: render.forgeabilityIndex ?? 80,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function resetMemoryForgeHistory(): void {
   memoryHistory.clear();
   memoryMaskHistory.clear();

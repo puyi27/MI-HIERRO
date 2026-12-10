@@ -3,7 +3,7 @@ import { z } from "zod";
 import { redisRestConfig } from "@/lib/redis/config";
 import { V3_ARCHETYPES, forgeScoresSchema, type ForgeSessionRequest } from "@/types/forgeV3";
 
-export const SEMANTIC_CACHE_VERSION = 5;
+export const SEMANTIC_CACHE_VERSION = 9;
 export const SEMANTIC_CACHE_TTL_SECONDS = 604800;
 
 const CACHE_PREFIX = "forge:semantic:";
@@ -12,6 +12,7 @@ export const semanticCacheEntrySchema = z
   .object({
     slot: z.number().int().min(0).max(4),
     archetype: z.enum(V3_ARCHETYPES),
+    archetypeLabel: z.string().min(2).max(80).optional(),
     forgeabilityIndex: z.number().int().min(0).max(100),
     scores: forgeScoresSchema,
     maskBase64: z.string().min(1),

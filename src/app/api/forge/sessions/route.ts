@@ -2,10 +2,24 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildTransparentMask } from "@/lib/ai/recraft";
-import { directStructures, type DirectorReferenceImage } from "@/lib/ai/geminiDirector";
+import { directStructures, geminiApiKey, type DirectorReferenceImage } from "@/lib/ai/geminiDirector";
 import { auditRasterBatchPhaseB, auditRasterPhaseA } from "@/lib/ai/qualityGate";
-import { archetypeLabelFor, proposalReasonFor, resolveFinial } from "@/lib/ai/taurineCanon";
-import { generateRecraftV4Batch, RecraftV4Error, recraftV4StyleId } from "@/lib/ai/recraftV4Client";
+import {
+  archetypeLabelFor,
+  isSingleLetter,
+  proposalReasonFor,
+  resolveFinial,
+  singleLetterClause,
+  styleAnchor,
+} from "@/lib/ai/taurineCanon";
+import {
+  forgeImageProvider,
+  GEMINI_IMAGE_MODEL,
+  generateRecraftV4Batch,
+  RECRAFT_V4_MODEL,
+  RecraftV4Error,
+  recraftV4StyleId,
+} from "@/lib/ai/recraftV4Client";
 import { sanitizeBlacksmithNote } from "@/lib/ai/sanitizeBlacksmithNote";
 import {
   estimateSessionCostEur,
@@ -71,6 +85,7 @@ const BORDERLINE_GATE_FLAGS: readonly string[] = [
   "unforgeable_micro_geometry",
 ];
 const SEVERE_GATE_FLAGS: readonly string[] = [
+  "wrong_or_missing_letter",
   "amputated_or_stacked_letter",
   "pierced_curve",
   "animal",
@@ -169,8 +184,36 @@ interface SlotGate {
   reasons: string[];
 }
 
-function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: SchoolV3): string {
+function retryPromptFor(
+  basePrompt: string,
+  gate: SlotGate | undefined,
+  school: SchoolV3,
+  initials: string,
+  archetype: keyof typeof V3_ARCHETYPE_META,
+  finial: FinialChoiceV3,
+): string {
   const summary = gate?.reasons.join(" ").toLowerCase() ?? "";
+  const legibilityFailure =
+    summary.includes("wrong_or_missing_letter") ||
+    summary.includes("illegible") ||
+    summary.includes("duplicate_letter") ||
+    summary.includes("amputated_or_stacked_letter") ||
+    summary.includes("pierced_curve");
+  if (legibilityFailure) {
+    const anchor = styleAnchor(initials, school);
+    if (isSingleLetter(initials)) {
+      return `${anchor}, ${singleLetterClause(archetype, initials, finial, school)}, crystal-clear upright letterform silhouette with solid uniform #000000 bar thickness on pure #FFFFFF background and ample white breathing margin.`;
+    }
+    const cleanPairSpec =
+      archetype === "ARQ_CORONA_GANADERA" && (finial === "CRUZ" || finial === "CORONA" || finial === "AUTO")
+        ? finial === "CRUZ"
+          ? "crystal-clear upright capitals crowned above by a robust forged cross of matching stem thickness on pure #FFFFFF background"
+          : "crystal-clear upright capitals crowned above by an open three-prong livestock crown with circular forged pearl tips on pure #FFFFFF background"
+        : archetype === "ARQ_ARCO_FORJA"
+          ? "crystal-clear upright capitals centered inside one clean symmetrical open omega horseshoe arch with generous white interior air"
+          : "crystal-clear upright capitals joined by one clean forged belt weld, flared anvil terminals and wide open interior counters";
+    return `${anchor}, ${cleanPairSpec}, solid flat #000000 ink on pure #FFFFFF background.`;
+  }
   const extra: string[] = [
     "Flat pure black #000000 monoline hand-forged wrought-iron piece on pure #FFFFFF white background, uniform bar weight, wide open counters, ample crisp negative space.",
   ];
@@ -200,7 +243,7 @@ function retryPromptFor(basePrompt: string, gate: SlotGate | undefined, school: 
       school === "GEOMETRICO"
         ? "Minimalist geometric Spanish forged iron built with compass-and-ruler precision, open semicircular omega arch with flared feet, generous clean white interior."
         : school === "HERALDICO"
-          ? "Slender single-wire open heraldic cartouche with scrolled open base framing the welded capitals with ample white interior clearance."
+          ? "Crisp flat-bar open heraldic cartouche with scrolled open base framing the welded capitals with ample white interior clearance."
           : "Classic unframed Roman flared serif monogram with wide open counters and generous white margin.",
     );
   }
@@ -236,10 +279,24 @@ function sseKeepaliveFrame(): Uint8Array {
   return new TextEncoder().encode(": ping\n\n");
 }
 
+function resolveArchetypeLabel(
+  providedTitle: string | undefined,
+  archetype: keyof typeof V3_ARCHETYPE_META,
+  finial: FinialChoiceV3,
+  initials: string,
+): string {
+  const canonical = archetypeLabelFor(archetype, finial, initials);
+  if (!providedTitle) return canonical;
+  if (isSingleLetter(initials) && /\b(?:asta compartida|enlazad[oa]?|ligadura|iniciales|monograma)\b/i.test(providedTitle)) {
+    return canonical;
+  }
+  return providedTitle;
+}
+
 function proposalsFrom(
   gates: Map<number, { passed: boolean; index: number }>,
   jobId: string,
-  prompts: readonly { archetype: keyof typeof V3_ARCHETYPE_META; clientReasonEs?: string }[],
+  prompts: readonly { archetype: keyof typeof V3_ARCHETYPE_META; title?: string; clientReasonEs?: string }[],
   finial: FinialChoiceV3,
   initials: string,
   school: SchoolV3,
@@ -254,7 +311,7 @@ function proposalsFrom(
       renderId: `${jobId}-r${slot}`,
       slot,
       archetype,
-      archetypeLabel: archetypeLabelFor(archetype, finial),
+      archetypeLabel: resolveArchetypeLabel(prompt.title, archetype, finial, initials),
       previewUrl: `/api/forge/preview/${jobId}-r${slot}`,
       scores: {
         legibility: Math.min(100, 60 + Math.round(gate.index * 0.4)),
@@ -308,7 +365,7 @@ async function runCachedSession(
       renderId: `${jobId}-r${entry.slot}`,
       slot: entry.slot,
       archetype: entry.archetype,
-      archetypeLabel: archetypeLabelFor(entry.archetype, finial),
+      archetypeLabel: resolveArchetypeLabel(entry.archetypeLabel, entry.archetype, finial, initials),
       previewUrl: `/api/forge/preview/${jobId}-r${entry.slot}`,
       scores: entry.scores,
       forgeabilityIndex: entry.forgeabilityIndex,
@@ -384,7 +441,8 @@ async function runForgeSession(
 
   const directorStartedAt = now();
   const sanitizedNote = sanitizeBlacksmithNote(request.blacksmithNote);
-  const direction = await directStructures({ request, sanitizedNote, referenceImage });
+  const explorationSeed = request.fresh ? randomUUID().slice(0, 8) : null;
+  const direction = await directStructures({ request, sanitizedNote, referenceImage, explorationSeed });
   const directorMs = now() - directorStartedAt;
 
   await emit(
@@ -498,14 +556,20 @@ async function runForgeSession(
         index === retrySlots.length - 1,
       );
     }
-    const retryPrompts = retrySlots.map((slot) => ({
-      archetype: direction.prompts[slot]?.archetype ?? direction.prompts[0].archetype,
-      prompt: retryPromptFor(
-        direction.prompts[slot]?.prompt ?? direction.prompts[0].prompt,
-        gates.get(slot),
-        request.school,
-      ),
-    }));
+    const retryPrompts = retrySlots.map((slot) => {
+      const archetype = direction.prompts[slot]?.archetype ?? direction.prompts[0].archetype;
+      return {
+        archetype,
+        prompt: retryPromptFor(
+          direction.prompts[slot]?.prompt ?? direction.prompts[0].prompt,
+          gates.get(slot),
+          request.school,
+          request.initials,
+          archetype,
+          request.finial,
+        ),
+      };
+    });
     const retried = await generateRecraftV4Batch(retryPrompts, styleId);
     generated += retried.length;
     const retriedBySlot = new Map<number, Buffer>();
@@ -637,6 +701,7 @@ async function runForgeSession(
       entries.push({
         slot,
         archetype: proposal.archetype,
+        ...(proposal.archetypeLabel ? { archetypeLabel: proposal.archetypeLabel } : {}),
         forgeabilityIndex: proposal.forgeabilityIndex,
         scores: proposal.scores,
         maskBase64: mask.toString("base64"),
@@ -696,15 +761,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const styleId = recraftV4StyleId(parsed.data.school);
-  if (!styleId) {
-    return NextResponse.json(
-      { error: "La escuela elegida no tiene style_id de Recraft V4 configurado." },
-      { status: 502, headers: NO_STORE },
-    );
-  }
-
-  if (!process.env.RECRAFT_API_KEY?.trim()) {
+  const imageProvider = forgeImageProvider();
+  const styleId = recraftV4StyleId(parsed.data.school) ?? "";
+  if (imageProvider === "gemini") {
+    if (!geminiApiKey()) {
+      return NextResponse.json(
+        { error: "La fragua no está disponible: falta la clave de Gemini. No se ha consumido tu cupo." },
+        { status: 502, headers: NO_STORE },
+      );
+    }
+  } else if (!process.env.RECRAFT_API_KEY?.trim()) {
     return NextResponse.json(
       { error: "La fragua no está disponible: falta la clave de Recraft. No se ha consumido tu cupo." },
       { status: 502, headers: NO_STORE },
@@ -848,9 +914,9 @@ export async function POST(request: Request) {
         });
         await recordAiTelemetry({
           jobId,
-          provider: "recraft",
+          provider: imageProvider,
           operation: "forge_session",
-          model: "recraftv4_styles",
+          model: imageProvider === "gemini" ? (process.env.GEMINI_IMAGE_MODEL?.trim() || GEMINI_IMAGE_MODEL) : RECRAFT_V4_MODEL,
           status: outcome.status,
           latencyMs: Date.now() - startedAt,
           costEur: outcome.costEur,

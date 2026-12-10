@@ -66,22 +66,21 @@ describe("tarjeta Story 9:16", () => {
     expect(invalid.status).toBe(400);
   });
 
-  it("compone la Story 9:16 en servidor para burladero, polo, forja, brasa, capote, cuero, sello y cancela sin SVG", async () => {
+  it("compone la Story 9:16 en servidor para burladero, almohadilla, cancela, capote rosa, sudadero, cuero, polo, forja, brasa y sello sin SVG", async () => {
     const renderId = "story-material-0001";
     await putRender(renderId, (await mask()).toString("base64"));
 
     const queries = [
-      "?material=burladero&paint=BLANCO_CAL",
-      "?material=burladero&paint=ORO_ALBERO",
+      "?material=burladero",
+      "?material=almohadilla&cushion=VERDE&cushionThread=ORO",
+      "?material=cancela",
+      "?material=capote&satin=ROSA_CAPOTE&thread=ORO",
+      "?material=sudadero&sudaderoThread=ORO",
+      "?material=cuero",
+      "?material=polo&polo=VERDE_BOTELLA&poloThread=ORO",
       "?material=forja",
       "?material=brasa",
-      "?material=polo&polo=VERDE_BOTELLA&thread=ORO",
-      "?material=polo&polo=MARINO&thread=ROSA_CAPOTE",
-      "?material=polo&polo=ROSA_CAPOTE&thread=PLATA",
-      "?material=capote&ink=NEGRA",
-      "?material=cuero",
       "?material=sello&metal=plata",
-      "?material=cancela",
     ];
     await Promise.all(
       queries.map(async (query) => {

@@ -88,6 +88,7 @@ export function ForgeV3Wizard({ initialProfile }: { initialProfile: ProfileV3 })
             refining={forge.refining}
             refineRemaining={forge.refineRemaining}
             storyUrl={forge.storyUrl}
+            forgeSessionId={forge.jobId}
             initials={draft.initials}
             profile={draft.profile}
             useCase={draft.useCase}

@@ -856,6 +856,35 @@ COMPUERTAS: G1=0 G2=0/35 archivos/326 pruebas G3=comments:0,leaks:0,secrets:0 G4
 SIGUIENTE PASO: levantar servidor local y revisar visualmente las 6 vistas y la Story 9:16 antes de autorizar commit/push
 ```
 
+### Sprint 2.6 & S2.2 · Escaparate PBR Estudio Real, Director Creativo a Medida y Monetización Stripe (10 dic 2026)
+
+- **Estado:** completado localmente sin `git commit` ni `git push`.
+- **Oleada 1 (Escaparate PBR + `HERALDICO` + copy de taller):**
+  - `src/lib/forge/materialScenes.ts` y `src/components/forge/v3/MaterialShowcaseCanvas.tsx`: 8 vistas reales a escala (`tecnica`, `lamina`, `cuero`, `cancela`, `polo`, `capote`, `forja`, `sello`), bordado orientado por distancia interna + gradiente Sobel `(gx, gy)` perpendicular al trazo y micro-oclusión `1–2 px`, *debossing* real sin sombra exterior, brillo especular *hot-foil* interactivo y máscara filtrada por luminancia sin extruir la marca de agua.
+  - `scripts/generate-mockup-bases.mjs` (sin ejecutar) y `src/lib/forge/storyCard.ts` sincronizados con `lamina` y `polo`.
+  - `src/components/forge/v3/V3StepStyle.tsx`: copy artesanal natural sin jerga interna y fila visible de 5 remates (`Auto`, `Sin remate`, `Corona`, `Cruz`, `Media luna`) manteniendo compatibilidad API/DB.
+  - `src/lib/ai/recraftV4Client.ts`, `src/lib/ai/taurineCanon.ts`, `src/lib/ai/geminiDirector.ts`, `src/lib/forge/semanticCache.ts`, `src/app/api/forge/sessions/route.ts`: `style_match: "flexible"`, `DIRECTOR_TEMPERATURE = 0.7`, `SEMANTIC_CACHE_VERSION = 6`, ancla positiva comprimida, `HERALDICO` exento salvo en `ARQ_ARCO_FORJA`, guardia anti-clonado en lote (`duplicate_frame`, `duplicate_crescent`, `clonal_overlap` Jaccard `<= 0.55`), prioridad a `blacksmithNote`, `explorationSeed` en `fresh: true` y títulos personalizados en español; conservando cadena Gemini, `referenceImage`, Gate B paralelo y 0 % palabras negativas.
+- **Oleada 2 (Monetización S2.2 + Pipeline S2.1):**
+  - `src/lib/stripe/catalog.ts`: 3 SKUs (`PACK_DIGITAL` 1400, `PACK_TALLER` 2400, `PACK_CASA` 4400) con overrides por variables de entorno (`STRIPE_PRICE_*_CENTS` y alias `STRIPE_PRICE_PACK_*_CENTS`).
+  - `src/lib/stripe/client.ts` y `src/app/api/checkout/route.ts`: validación servidor de `forgeSessionId`/`renderId` vía `getJobContext`/`getPersistedRenderInfo`, importe exclusivo de `catalog.ts` y soporte `card` + `bizum` condicionado a `STRIPE_ENABLE_BIZUM=1` con fallback automático a `card`.
+  - `src/app/api/webhooks/stripe/route.ts`, `src/lib/stripe/fulfilment.ts`, `src/lib/stripe/zip.ts`, `src/lib/email/templates.ts`: verificación `stripe-signature`, idempotencia ante eventos repetidos, token HMAC firmado y correo por SKU.
+  - `src/app/api/descarga/[token]/route.ts`, `src/app/descarga/[token]/page.tsx`, `src/components/forge/v3/ForgeV3Wizard.tsx`, `src/components/forge/v3/V3StepWorld.tsx`: bloque editorial **Desbloquear archivos de taller** en `/forjar`, página de descarga con inventario real por SKU + estado pendiente con refresco y ZIP dinámico S2.1 desde `readMasterPng`/`getRender` con lote completo y vistas HD en `PACK_CASA`.
+- **Variables de entorno requeridas en `.env.local` y Vercel (Stripe / Bizum / S3):**
+  - Stripe y Bizum: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_ENABLE_BIZUM` (`"1"` en producción con Bizum activado o `"0"` por defecto), `STRIPE_PRICE_DIGITAL_CENTS` (`1400`), `STRIPE_PRICE_TALLER_CENTS` (`2400`), `STRIPE_PRICE_CASA_CENTS` (`4400`), `DOWNLOAD_TOKEN_SECRET`, `NEXT_PUBLIC_SITE_URL`.
+  - Almacenamiento S3/R2 de maestros PNG (`masterStore`): `MASTER_STORE_ENDPOINT`, `MASTER_STORE_BUCKET`, `MASTER_STORE_REGION` (`auto`), `MASTER_STORE_ACCESS_KEY_ID`, `MASTER_STORE_SECRET_ACCESS_KEY`, y opcional `MASTER_STORE_LOCAL_DIR` en local.
+
+```text
+## HANDOFF_REPORT
+AGENTE: forge-ui-artisan + forge-svg-engine + forge-payments-ops + forge-qa-guard
+SPRINT: 2.6 & S2.2 · Escaparate PBR, Director Creativo a Medida y Monetización Stripe
+ESTADO: completado localmente sin git commit ni git push
+RUTAS TOCADAS: .env.example, src/types/forge.ts, src/lib/ai/{recraftV4Client,taurineCanon,geminiDirector}.ts, src/lib/forge/{materialScenes,storyCard,semanticCache,forgePersistence}.ts, src/lib/stripe/{catalog,client,fulfilment,zip}.ts, src/lib/email/templates.ts, src/app/api/{checkout/route,webhooks/stripe/route,descarga/[token]/route,forge/sessions/route}.ts, src/app/descarga/[token]/page.tsx, src/components/forge/v3/{ForgeV3Wizard,V3StepStyle,V3StepWorld,MaterialShowcaseCanvas}.tsx, scripts/generate-mockup-bases.mjs, tests/{forge-v3-recraft,forge-v3-canon,forge-v3-director,forge-v3-cache,forge-v3-material-scenes,forge-v3-story,s2-checkout-v3}.test.ts, .agents/state/SPRINT_BOARD.md
+CAMBIOS: escaparate PBR 8 modos a escala real; Director creativo con style_match=flexible, temperature=0.70, cache v6 y guardia anti-clonado; copy de taller y 5 remates visibles en V3StepStyle; catalogo S2.2 (14/24/44 EUR), checkout Stripe + Bizum opcional con fallback, webhook idempotente, descarga ZIP S2.1 por SKU y panel editorial de desbloqueo en V3StepWorld
+CONTRATOS AFECTADOS: catalog.ts añade CommercialSku y precios por env; checkout V3 añade branch {forgeSessionId, renderId, sku, email?}; descarga V3 construye ZIP con buildV3DeliveryZip según SKU; SEMANTIC_CACHE_VERSION=6; V3_ARCHETYPES y cadena Gemini sin cambios de contrato rotos
+COMPUERTAS: G1=0 (npx tsc --noEmit && npm run build -> 0) G2=0 (36 archivos / 336 pruebas verdes) G3=comments:0,leaks:0,secrets:0 (20 archivos src/ auditados) G4=omitida (sin playwright en proyecto) G5=sin commit por regla de alcance
+SIGUIENTE PASO: revisar visualmente en /forjar y /descarga/[token], ejecutar scripts/generate-mockup-bases.mjs si se desean nuevas bases fotográficas y autorizar commit/deploy tras configurar env vars en Vercel
+```
+
 ## Deuda y riesgos registrados
 
 - `src/app/api/generate` y `src/lib/forge-engine` siguen siendo el motor V1; el flujo V3 no los usa. Retirarlos exige migrar pruebas y entrega premium.
